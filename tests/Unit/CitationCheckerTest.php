@@ -1,5 +1,6 @@
 <?php
 
+use App\Bas\Tutor;
 use App\Readings\CitationChecker;
 use App\Readings\Reading;
 
@@ -49,4 +50,13 @@ test('quotations with TeX maths match the TeX in the transcription, or the same 
 
     expect($checker->check($r, 'p. 26', 'the action $do(X = x_0)$ and is denoted as $P(y, z \mid do(x_0))$')['verified'])->toBeTrue();
     expect($checker->check($r, 'p. 26', 'the action do(X = x0) and is denoted as P(y, z | do(x0))')['verified'])->toBeTrue();
+});
+
+test('earlier turns can be replayed without their thinking', function () {
+    $messages = [
+        ['role' => 'user', 'content' => 'Ask question 1.'],
+        ['role' => 'assistant', 'content' => [['type' => 'thinking', 'thinking' => '', 'signature' => 's'], ['type' => 'text', 'text' => '{}']]],
+    ];
+
+    expect(Tutor::withoutThinking($messages)[1]['content'])->toBe([['type' => 'text', 'text' => '{}']]);
 });

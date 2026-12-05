@@ -4,6 +4,7 @@ namespace App\Bas;
 
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AuthenticationException;
+use Anthropic\Core\Exceptions\BadRequestException;
 use Anthropic\Core\Exceptions\PermissionDeniedException;
 use Anthropic\Messages\Message;
 use App\Models\Discussion;
@@ -115,7 +116,17 @@ class Tutor
         $client = new Client(apiKey: $request['api_key']);
 
         try {
-            $message = $this->create($client, $request);
+            try {
+                $message = $this->create($client, $request);
+            } catch (BadRequestException $e) {
+                // Earlier turns' thinking is bound to the exact system prompt.
+                // If the prompt or the transcription changed mid-discussion
+                // (a deploy), replay those turns without their thinking.
+                if (! str_contains($e->getMessage(), 'thinking')) {
+                    throw $e;
+                }
+                $message = $this->create($client, ['messages' => self::withoutThinking($request['messages'])] + $request);
+            }
         } catch (AuthenticationException|PermissionDeniedException) {
             throw new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.');
         }
@@ -140,6 +151,21 @@ class Tutor
             'blocks' => $blocks,
             'usage' => json_decode(json_encode($message->usage), true),
         ];
+    }
+
+    /** Drop thinking blocks from earlier assistant turns (allowed: only their text is needed). */
+    public static function withoutThinking(array $messages): array
+    {
+        return array_map(function (array $m) {
+            if ($m['role'] === 'assistant' && is_array($m['content'])) {
+                $m['content'] = array_values(array_filter(
+                    $m['content'],
+                    fn (array $block) => ! in_array($block['type'] ?? null, ['thinking', 'redacted_thinking'], true),
+                ));
+            }
+
+            return $m;
+        }, $messages);
     }
 
     private function create(Client $client, array $request): Message
