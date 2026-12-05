@@ -23,6 +23,7 @@
         <div class="w-full sm:max-w-sm px-6 py-8" style="background: var(--paper); border: 1px solid var(--line); border-radius: 8px;">
             {{ $slot }}
         </div>
+        @include('partials.footer')
     </div>
 </body>
 

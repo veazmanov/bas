@@ -1,0 +1,3 @@
+<footer class="px-4 py-8 text-center text-sm" style="color: var(--ink-soft);">
+    Bas is open source: <a href="https://github.com/veazmanov/bas" style="color: inherit; text-decoration: underline;">github.com/veazmanov/bas</a>
+</footer>

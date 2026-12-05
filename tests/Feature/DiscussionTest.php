@@ -234,3 +234,8 @@ test('a discussion from the free-text version still opens', function () {
         ->assertSee('What is Hempel&#039;s main claim?', false)
         ->assertSee('earlier version of Bas');
 });
+
+test('every page links to the source code', function () {
+    $this->get('/login')->assertSee('https://github.com/veazmanov/bas');
+    $this->actingAs($this->user)->get('/')->assertSee('https://github.com/veazmanov/bas');
+});
