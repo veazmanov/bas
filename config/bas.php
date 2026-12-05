@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Shown in the footer, on the About page, and to readers whose free use runs out.
+    'contact_email' => env('BAS_CONTACT_EMAIL', 'victor@azmanov.net'),
+
     // Open sign-up, capped: at most this many readers (verified accounts).
     'max_users' => (int) env('BAS_MAX_USERS', 50),
 

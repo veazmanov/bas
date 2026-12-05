@@ -212,7 +212,7 @@ class DiscussionController extends Controller
         $request->session()->put('url.intended', route('home'));
 
         return redirect()->route('settings')->with('error', $message ?? ($request->user()->server_spend_usd > 0
-            ? 'Your free credit is used up. Add your own Anthropic API key to keep going.'
+            ? 'Your free credit is used up. Add your own Anthropic API key to keep going. Rather not deal with API keys? Write to '.config('bas.contact_email').' and we will work something out.'
             : 'Add your Anthropic API key to start a chat.'));
     }
 

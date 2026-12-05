@@ -39,7 +39,9 @@ test('a new reader runs on the server key and their spend is recorded', function
     expect($this->reader->fresh()->freeCreditLeft())->toEqualWithDelta(0.50, 0.0001);
     expect(Discussion::sole()->turns()->where('role', 'bas')->pluck('key_source')->all())->toBe(['server', 'server']);
 
-    $this->actingAs($this->reader->fresh())->get('/')->assertSee('$0.50')->assertSee('of free use left');
+    $this->actingAs($this->reader->fresh())->get('/')->assertSee('$0.50')->assertSee('of free use left')
+        // The ring in the header: half full.
+        ->assertSee('bas-usage', false)->assertSee('$0.50 of $1.00 free use left')->assertSee('stroke-dasharray="21.99 43.98"', false);
 });
 
 test('when the free dollar is spent, the reader is asked for their own key', function () {
@@ -62,7 +64,9 @@ test('when the free dollar is spent, the reader is asked for their own key', fun
     expect(count($this->tutor->requests))->toBe(4);
 
     $this->actingAs($this->reader->fresh())->post('/readings/woody-2015/chats', ['part' => 'terms'])->assertRedirect(route('settings'));
-    $this->actingAs($this->reader->fresh())->get('/')->assertSee('Your free use is used up');
+    $this->actingAs($this->reader->fresh())->get('/')->assertSee('Your free use is used up')
+        ->assertSee('Rather not deal with API keys?')->assertSee('mailto:victor@azmanov.net', false)
+        ->assertSee('$0.00 free');
 });
 
 test('with their own key, a reader is not metered and can carry on past the free dollar', function () {
@@ -76,6 +80,7 @@ test('with their own key, a reader is not metered and can carry on past the free
     expect($this->tutor->requests[0]['api_key'])->toBe('sk-ant-reader-own');
     expect($this->reader->fresh()->server_spend_usd)->toEqual(5.0);
     expect(Discussion::sole()->turns()->sole()->key_source)->toBe('user');
+    $this->get('/')->assertDontSee('free use left');
 });
 
 test('admins use the server key without a limit', function () {
