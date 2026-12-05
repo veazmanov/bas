@@ -53,7 +53,7 @@ class Discussion extends Model
         return $this->mode === 'free';
     }
 
-    /** A free discussion: the student asks, Bas answers from the text; no count, no score, ends when the student ends it. */
+    /** A free discussion: the student asks, Ibid answers from the text; no count, no score, ends when the student ends it. */
     public function isOpenEnded(): bool
     {
         return $this->part === 'discussion';
@@ -92,7 +92,7 @@ class Discussion extends Model
     }
 
     /**
-     * Waiting on Bas (shown as a typing indicator): for the next question,
+     * Waiting on Ibid (shown as a typing indicator): for the next question,
      * with free answers for his assessment of the last answer, and in a free
      * discussion for his answer to the student's question.
      */
@@ -111,7 +111,7 @@ class Discussion extends Model
             : $this->questionCount() < Tutor::QUESTIONS;
     }
 
-    /** The question waiting for an answer, if the last turn is Bas's and asks one. */
+    /** The question waiting for an answer, if the last turn is Ibid's and asks one. */
     public function openQuestion(): ?Turn
     {
         $last = $this->turns->last();
@@ -119,7 +119,7 @@ class Discussion extends Model
         return $last?->role === Turn::BAS && filled($last->question) ? $last : null;
     }
 
-    /** In a free discussion: Bas has answered (or not been asked yet), so the student can ask. */
+    /** In a free discussion: Ibid has answered (or not been asked yet), so the student can ask. */
     public function canAsk(): bool
     {
         return $this->isOpenEnded() && ! $this->isFinished() && ! $this->awaitingQuestion();
@@ -146,7 +146,7 @@ class Discussion extends Model
         $turns = $this->turns->values();
 
         if ($this->isFree()) {
-            // Bas's assessment follows each answer; take its pages unless the answer was right.
+            // Ibid's assessment follows each answer; take its pages unless the answer was right.
             foreach ($turns as $i => $turn) {
                 $answer = $turns[$i - 1] ?? null;
                 if ($turn->role === Turn::BAS && $answer?->role === Turn::STUDENT && $answer->verdict !== 'right') {

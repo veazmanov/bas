@@ -15,7 +15,7 @@
         @php($n++)
         @php($answer = $turns[$i + 1] ?? null)
 
-        {{-- Bas asks --}}
+        {{-- Ibid asks --}}
         <div class="bas-msg is-bas" id="q{{ $n }}">
             <div class="bas-bubble">
                 <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
@@ -24,11 +24,11 @@
         </div>
 
         @if (empty($turn->options))
-            {{-- Asked by the earlier free-text version of Bas: no set answers to show. --}}
+            {{-- Asked by the earlier free-text version of Ibid: no set answers to show. --}}
             @if ($answer?->body)
                 <div class="bas-msg is-me"><div class="bas-bubble">{{ $answer->body }}</div></div>
             @endif
-            <p class="bas-meta">This question is from an earlier version of Bas and can't be answered here. Start a new part from the readings page.</p>
+            <p class="bas-meta">This question is from an earlier version of Ibid and can't be answered here. Start a new part from the readings page.</p>
         @elseif ($answer === null && ! $discussion->isFinished())
             {{-- Unanswered: the answers are quick replies. --}}
             <div class="bas-replies" x-data="{ busy: false }">
@@ -51,7 +51,7 @@
                 <div class="bas-bubble"><span class="bas-letter">{{ chr(65 + $answer->choice) }}</span> <span class="bas-math">{{ $chosen['text'] ?? $answer->body }}</span></div>
             </div>
 
-            {{-- Bas explains --}}
+            {{-- Ibid explains --}}
             @php($right = collect($turn->options)->search(fn ($o) => $o['correct']))
             <div class="bas-msg is-bas">
                 <div class="bas-bubble bas-feedback {{ $answer->correct ? 'is-correct' : 'is-wrong' }}">
@@ -72,7 +72,7 @@
     @endif
 
     @if ($discussion->awaitingQuestion())
-        {{-- Bas is typing: the page asks for the next question and swaps it in. --}}
+        {{-- Ibid is typing: the page asks for the next question and swaps it in. --}}
         <div class="bas-msg is-bas" id="bas-typing">
             <div class="bas-bubble bas-typing" aria-hidden="true"><span></span><span></span><span></span></div>
             @include('partials.thinking', ['pages' => $pages, 'kind' => $discussion->isOpenEnded() ? 'answer' : ($turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next'))])
@@ -102,7 +102,7 @@
                             <input type="hidden" name="mode" value="{{ $discussion->isOpenEnded() ? 'free' : $discussion->mode }}">
                             <button type="submit" class="rp-btn {{ $part === $discussion->part ? '' : 'rp-btn-solid' }}" x-bind:disabled="busy">
                                 @if ($part === 'discussion')
-                                    {{ $part === $discussion->part ? 'Start a new discussion' : 'Ask Bas about it' }}
+                                    {{ $part === $discussion->part ? 'Start a new discussion' : 'Ask Ibid about it' }}
                                 @else
                                     {{ $part === $discussion->part ? 'New questions on '.strtolower($label) : 'Go on to '.strtolower($label) }}
                                 @endif

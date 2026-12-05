@@ -3,7 +3,7 @@
 namespace App\Readings;
 
 /**
- * Checks that a quotation Bas gives really is in the text, and on which page.
+ * Checks that a quotation Ibid gives really is in the text, and on which page.
  * Matching ignores case, punctuation, whitespace and OCR line-break hyphens,
  * so small transcription noise doesn't fail an honest quote.
  */

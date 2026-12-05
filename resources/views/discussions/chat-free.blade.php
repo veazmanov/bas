@@ -1,4 +1,4 @@
-{{-- Free answers: Bas asks, the student writes, Bas assesses and asks the next question in the same reply. --}}
+{{-- Free answers: Ibid asks, the student writes, Ibid assesses and asks the next question in the same reply. --}}
 @php($n = 0)
 @foreach ($turns as $i => $turn)
     @if ($turn->role === \App\Models\Turn::STUDENT)
@@ -12,7 +12,7 @@
         @php($verdict = ($turns[$i - 1] ?? null)?->verdict)
         <div class="bas-msg is-bas">
             <div class="bas-bubble bas-feedback {{ ['right' => 'is-correct', 'partly' => 'is-partly', 'wrong' => 'is-wrong'][$verdict] ?? 'is-plain' }}">
-                <div class="bas-who">{{ ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite'][$verdict] ?? 'Bas' }}</div>
+                <div class="bas-who">{{ ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite'][$verdict] ?? 'Ibid' }}</div>
                 <div class="bas-prose bas-math">{{ $turn->body }}</div>
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
             </div>

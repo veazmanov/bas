@@ -6,7 +6,7 @@
     @endif
 
     <p class="text-sm mb-4" style="color: var(--ink-soft);">
-        {{ __("Bas asks you questions about a reading and checks your answers against the text. Enter your email and we'll send you a link to log in; new readers get an account automatically.") }}
+        {{ __("Ibid asks you questions about a reading and checks your answers against the text. Enter your email and we'll send you a link to log in; new readers get an account automatically.") }}
     </p>
 
     <form method="POST" action="{{ route('login.link') }}" class="space-y-4"

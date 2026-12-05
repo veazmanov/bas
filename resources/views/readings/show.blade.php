@@ -11,7 +11,7 @@
             ['part', 'Part', \App\Bas\Tutor::PARTS, 'terms', [
                 'terms' => "What the author means by their key words and distinctions.",
                 'arguments' => "What the author is doing, step by step.",
-                'discussion' => "You ask Bas about the text; he answers from it, with the pages. No score.",
+                'discussion' => "You ask Ibid about the text; it answers from it, with the pages. No score.",
             ]],
             ['level', 'Level', \App\Bas\Tutor::LEVELS, 'medium', [
                 'easy' => "What the text says.",
@@ -20,7 +20,7 @@
             ]],
             ['mode', 'Answers', \App\Bas\Tutor::MODES, 'choice', [
                 'choice' => "Pick one of four answers.",
-                'free' => "Write your own; Bas assesses it against the text.",
+                'free' => "Write your own; Ibid assesses it against the text.",
             ]],
         ])
         @foreach ($choices as [$name, $legend, $options, $default, $hints])
@@ -39,7 +39,7 @@
         @endforeach
 
         <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments are {{ \App\Bas\Tutor::QUESTIONS }} questions each, and every explanation points you to the page.</p>
-        <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>Ask whatever you like about the text. Bas answers from the text alone, quoting the passages, and says so when the text doesn't settle it.</p>
+        <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>Ask whatever you like about the text. Ibid answers from the text alone, quoting the passages, and says so when the text doesn't settle it.</p>
         <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>
     </form>
 </x-app-layout>

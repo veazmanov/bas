@@ -4,7 +4,7 @@ import 'katex/dist/katex.min.css';
 
 window.Alpine = Alpine;
 
-// What Bas is up to while a question is being written: rotating, page-specific status lines.
+// What Ibid is up to while a question is being written: rotating, page-specific status lines.
 Alpine.data('basThinking', (pages, kind) => ({
     line: '',
     fading: false,
@@ -45,8 +45,8 @@ Alpine.data('basThinking', (pages, kind) => ({
 
 Alpine.start();
 
-// Bas writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.
-// Only text Bas wrote is rendered (.bas-math), so dollar amounts elsewhere stay as they are.
+// Ibid writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.
+// Only text Ibid wrote is rendered (.bas-math), so dollar amounts elsewhere stay as they are.
 const renderMath = (root = document) => root.querySelectorAll('.bas-math').forEach((el) => renderMathInElement(el, {
     delimiters: [
         { left: '$$', right: '$$', display: true },
@@ -68,7 +68,7 @@ document.querySelectorAll('[data-theme-toggle]').forEach((button) => button.addE
 }));
 
 // The discussion page: answers are sent without a reload, and whenever no
-// question is open Bas writes the next one in the background (on arrival,
+// question is open Ibid writes the next one in the background (on arrival,
 // and right after an answer, while the explanation is being read).
 const discussion = document.querySelector('[data-bas-discussion]');
 if (discussion) {
@@ -126,7 +126,7 @@ if (discussion) {
                 asking = false;
                 return setTimeout(poll, 3000);
             }
-            if (!res.ok) return showError(data.error ?? 'Bas could not be reached just now. Please try again.', data.settings);
+            if (!res.ok) return showError(data.error ?? 'Ibid could not be reached just now. Please try again.', data.settings);
             swap(data.html);
         } catch (e) {
             showError('The connection dropped. Please try again.');

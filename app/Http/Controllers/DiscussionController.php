@@ -79,7 +79,7 @@ class DiscussionController extends Controller
         abort_if($discussion->isFinished(), 409);
 
         if ($discussion->isOpenEnded()) {
-            // The student's question; Bas answers it on the next call.
+            // The student's question; Ibid answers it on the next call.
             abort_unless($discussion->canAsk(), 409);
             $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
             $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text]);
@@ -92,7 +92,7 @@ class DiscussionController extends Controller
         $question = $discussion->openQuestion() ?? abort(409);
 
         if ($discussion->isFree()) {
-            // Bas assesses it on the next call (which also asks the next question).
+            // Ibid assesses it on the next call (which also asks the next question).
             $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
             $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text]);
 
@@ -125,7 +125,7 @@ class DiscussionController extends Controller
     }
 
     /**
-     * Bas writes the next question. The page calls this as soon as no
+     * Ibid writes the next question. The page calls this as soon as no
      * question is open (on arrival, and right after an answer, so the next
      * question is written while the student reads the explanation).
      */
@@ -134,7 +134,7 @@ class DiscussionController extends Controller
         $this->authorizeOwner($request, $discussion);
         $discussion->load('turns');
 
-        // A reload or second tab while Bas is writing: let the first request finish.
+        // A reload or second tab while Ibid is writing: let the first request finish.
         $lock = Cache::lock("discussion:{$discussion->id}:next", 300);
         if (! $discussion->awaitingQuestion() || ! $lock->get()) {
             return $request->expectsJson()
@@ -225,6 +225,6 @@ class DiscussionController extends Controller
     {
         return $e instanceof \RuntimeException
             ? $e->getMessage()
-            : 'Bas could not be reached just now. Please try again.';
+            : 'Ibid could not be reached just now. Please try again.';
     }
 }

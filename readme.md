@@ -1,12 +1,13 @@
-# Bas
+# Ibid, the HPS bot
 
-Bas is a reading partner for the Philosophy of Science 2 readings
+Ibid is a reading partner for the Philosophy of Science 2 readings
 (https://notes.vjbe.net/4v5bf/). You pick a text and a part (Terms or
-Arguments), and Bas quizzes you on it with set answers, one question at a
+Arguments), and Ibid quizzes you on it with set answers, one question at a
 time. Every answer comes with a page-cited explanation of why it is or
-isn't the author's view. He never answers questions. The original brief is in [docs/spec.md](docs/spec.md).
+isn't the author's view. In Terms and Arguments it only asks; in Free discussion you ask and it answers. The original brief (written when it was called Bas) is in [docs/spec.md](docs/spec.md).
 
-Laravel 13, SQLite, magic-link login, deployed at https://bas.vjbe.net.
+Laravel 13, SQLite, magic-link login, deployed at https://ibid.vjbe.net
+(https://bas.vjbe.net, its old name, redirects there).
 Same shape as Reps. Sign-up is open until 50 readers have confirmed an
 address (`BAS_MAX_USERS`); after that only existing readers and admins
 (`BAS_ADMIN_EMAILS`) can log in.
@@ -19,7 +20,7 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   pick a part, a level and how to answer, then start the chat.
 - You pick a level (Easy: what the text says;
   Medium, the default: what the author is doing; Hard: how the pieces
-  connect and what follows) and a part. The level goes to Bas in the first
+  connect and what follows) and a part. The level goes to Ibid in the first
   message and is described in the prompt (`Tutor::LEVELS`).
 - You also pick Multiple choice or Free answer (`Tutor::MODES`). With free
   answers you type your own; one call then assesses it against the text
@@ -29,8 +30,8 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 - Each reading has two parts, each its own discussion of five questions
   (`Tutor::QUESTIONS`): **Terms** (what the author means by their key terms
   and distinctions) and **Arguments** (the argumentative moves, in order).
-- **Free discussion** is a third option, the other way round: you ask Bas
-  questions about the text and he answers from it alone, with block
+- **Free discussion** is a third option, the other way round: you ask Ibid
+  questions about the text and it answers from it alone, with block
   quotations, saying so when the text doesn't settle it
   (`Tutor::answerSchema()`). No level, no answer type, no count, no score;
   it ends when you end it.
@@ -48,7 +49,7 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 - Every request sends the whole page-tagged transcription plus the
   discussion so far. The text sits in the system prompt with a 1-hour
   prompt cache, so after the first question each turn re-reads it cheaply.
-- Bas replies as JSON (`question`, `options[{text, correct, feedback,
+- Ibid replies as JSON (`question`, `options[{text, correct, feedback,
   citations[{page, quote, highlight}]}]`). Each answer's explanation comes
   with at least one block quotation of three lines or more, the key words
   highlighted ("emphasis mine"). Every quotation is then checked against the transcription
@@ -59,13 +60,13 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   links redirect). In the code a chat is still a `Discussion`.
 - Every reader gets $1 of use on the server's key (`ANTHROPIC_API_KEY`,
   `BAS_FREE_CREDIT_USD`), metered from each response's actual token usage,
-  cache writes and reads included (`app/Bas/Pricing.php`, prices in
-  `config/bas.php`). After that Bas asks for their own Anthropic API key
+  cache writes and reads included (`app/Ibid/Pricing.php`, prices in
+  `config/bas.php`). After that Ibid asks for their own Anthropic API key
   (Settings). Each turn records which key paid and what it cost
   (`turns.key_source`, `turns.cost_usd`); `users.server_spend_usd` is the
   running total. Admins use the server key without a limit.
 
-Code: `app/Bas/Tutor.php` (prompt, schema, API call),
+Code: `app/Ibid/Tutor.php` (prompt, schema, API call),
 `app/Http/Controllers/DiscussionController.php`, `app/Readings/`.
 
 ## The readings
@@ -102,7 +103,7 @@ The transcriptions are copyrighted, so they are not in this repository.
 They live in a separate private repository, cloned into
 `resources/readings/texts/` (ignored by git here), or anywhere else with
 `BAS_TEXTS_PATH` pointing at it. Without them the app still runs: every
-reading shows "No transcription yet". To use Bas with your own readings,
+reading shows "No transcription yet". To use Ibid with your own readings,
 edit `readings.json` and put your own page-marked transcriptions in that
 folder.
 
@@ -142,5 +143,6 @@ cd /var/www/bas.vjbe.net && ./deploy.sh
 
 `deploy.sh` pulls this public repository over HTTPS and the private texts
 repository (cloned in `resources/readings/texts`) over SSH with a deploy
-key (`github.com-bas` in `~/.ssh/config`). Caddy config is in `deploy/Caddyfile.bas.vjbe.net` and in
+key (`github.com-bas` in `~/.ssh/config`). The app still lives in
+`/var/www/bas.vjbe.net` and the repositories keep the name bas. Caddy config is in `deploy/Caddyfile.ibid.vjbe.net` and in
 `~/dev/caddy-config`.

@@ -1,4 +1,4 @@
-{{-- Free discussion: the student asks, Bas answers from the text. --}}
+{{-- Free discussion: the student asks, Ibid answers from the text. --}}
 <div class="bas-msg is-bas">
     <div class="bas-bubble">
         <div class="bas-prose">Ask me anything about this text. I'll answer from the text alone, with the passages and pages, and tell you when it doesn't settle the question.</div>
@@ -25,7 +25,7 @@
         class="bas-compose" x-data="{ busy: false, text: '' }" @submit="busy = true">
         @csrf
         <textarea name="answer" rows="3" x-model="text" required maxlength="5000" aria-label="Your question"
-            placeholder="{{ $turns->isEmpty() ? 'Ask Bas about the text…' : 'Ask a follow-up, or something new…' }}"
+            placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta">⌘/Ctrl + Enter to send</span>

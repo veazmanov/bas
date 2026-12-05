@@ -1,7 +1,7 @@
 <x-app-layout title="Settings">
     <h1 class="bas-h1">Your Anthropic API key</h1>
     <p class="bas-lede">
-        Bas runs on Claude. Every reader gets some free use to try him out; after that, add your own Anthropic API key and chats are billed to your own Anthropic account.
+        Ibid runs on Claude. Every reader gets some free use to try it out; after that, add your own Anthropic API key and chats are billed to your own Anthropic account.
     </p>
 
     @include('partials.credit', ['user' => $user])

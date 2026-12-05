@@ -38,7 +38,7 @@ class LoginLinkController extends Controller
 
         if (! $this->mayLogIn($user, $email)) {
             throw ValidationException::withMessages([
-                'email' => __('Bas is full for now: sign-ups are limited to :n readers.', ['n' => config('bas.max_users')]),
+                'email' => __('Ibid is full for now: sign-ups are limited to :n readers.', ['n' => config('bas.max_users')]),
             ]);
         }
 
@@ -63,7 +63,7 @@ class LoginLinkController extends Controller
     {
         if (! $this->mayLogIn($user, $user->email)) {
             return redirect()->route('login')->withErrors([
-                'email' => __('Bas is full for now: sign-ups are limited to :n readers.', ['n' => config('bas.max_users')]),
+                'email' => __('Ibid is full for now: sign-ups are limited to :n readers.', ['n' => config('bas.max_users')]),
             ]);
         }
 

@@ -15,7 +15,7 @@ beforeEach(function () {
     $this->app->instance(Tutor::class, $this->tutor);
 });
 
-/** Start a part and have Bas write question 1, as the page does. */
+/** Start a part and have Ibid write question 1, as the page does. */
 function start(string $slug = 'hempel-1962', string $part = 'terms')
 {
     $response = test()->post("/readings/{$slug}/chats", ['part' => $part]);
@@ -58,7 +58,7 @@ test('the home page lists the readings by course and week, each with a Start cha
         ->assertSee('No transcription yet');
 });
 
-test('starting a part opens the chat at once; the page then has Bas write question 1 with the whole text', function () {
+test('starting a part opens the chat at once; the page then has Ibid write question 1 with the whole text', function () {
     $this->tutor->replies = [FakeTutor::reply('What does Hempel mean by "explanans"?')];
 
     $response = $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments']);
@@ -91,7 +91,7 @@ test('an unknown part is refused', function () {
     expect(Discussion::count())->toBe(0);
 });
 
-test('clicking an answer shows its page-cited explanation without calling Bas', function () {
+test('clicking an answer shows its page-cited explanation without calling Ibid', function () {
     $this->tutor->replies = [FakeTutor::reply(correct: 2, citations: [
         ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for'],
         ['page' => 'p. 690', 'quote' => 'Hempel never wrote this sentence anywhere'],
@@ -169,7 +169,7 @@ test('after five answers the part is finished with a score and pages to reread',
     $this->post(route('discussions.next', $discussion))->assertStatus(409);
 });
 
-test('a malformed question from Bas is not saved', function () {
+test('a malformed question from Ibid is not saved', function () {
     $bad = FakeTutor::reply();
     $bad['options'][0]['correct'] = true; // two right answers
     $this->tutor->replies = [$bad];
@@ -180,8 +180,8 @@ test('a malformed question from Bas is not saved', function () {
     expect(Turn::count())->toBe(0);
 });
 
-test('if Bas fails on the next question, the discussion stays as it was', function () {
-    $this->tutor->replies = [FakeTutor::reply(), new RuntimeException('Bas ran out of room mid-reply. Please try again.')];
+test('if Ibid fails on the next question, the discussion stays as it was', function () {
+    $this->tutor->replies = [FakeTutor::reply(), new RuntimeException('Ibid ran out of room mid-reply. Please try again.')];
     $this->actingAs($this->user);
     start();
     $discussion = Discussion::sole();
@@ -190,7 +190,7 @@ test('if Bas fails on the next question, the discussion stays as it was', functi
     $this->from(route('discussions.show', $discussion))
         ->post(route('discussions.next', $discussion))
         ->assertRedirect(route('discussions.show', $discussion))
-        ->assertSessionHas('error', 'Bas ran out of room mid-reply. Please try again.');
+        ->assertSessionHas('error', 'Ibid ran out of room mid-reply. Please try again.');
 
     expect($discussion->turns()->count())->toBe(2);
 });
@@ -271,7 +271,7 @@ test('a discussion from the free-text version still opens', function () {
     $this->actingAs($this->user)->get(route('discussions.show', $discussion))
         ->assertOk()
         ->assertSee('What is Hempel&#039;s main claim?', false)
-        ->assertSee('earlier version of Bas');
+        ->assertSee('earlier version of Ibid');
 });
 
 test('every page links to the source code', function () {
@@ -308,7 +308,7 @@ test('answering from the page returns the updated chat, waiting on the next ques
         ->assertJsonPath('html', fn ($html) => str_contains($html, 'Right') && str_contains($html, 'bas-typing'));
 });
 
-test('while Bas is already writing, a second request waits instead of asking twice', function () {
+test('while Ibid is already writing, a second request waits instead of asking twice', function () {
     $this->tutor->replies = [FakeTutor::reply()];
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
     $discussion = Discussion::sole();
@@ -322,7 +322,7 @@ test('while Bas is already writing, a second request waits instead of asking twi
     $this->getJson(route('discussions.chat', $discussion))->assertOk()->assertJson(['pending' => true]);
 });
 
-test('a part can be started at a level, which Bas is told and the page shows', function () {
+test('a part can be started at a level, which Ibid is told and the page shows', function () {
     $this->tutor->replies = [FakeTutor::reply()];
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'hard']);
     $discussion = Discussion::sole();
@@ -337,7 +337,7 @@ test('a part can be started at a level, which Bas is told and the page shows', f
     expect(Discussion::latest('id')->first()->level)->toBe('medium');
 });
 
-test('free answers: the student writes, Bas assesses against the text and asks the next question in one reply', function () {
+test('free answers: the student writes, Ibid assesses against the text and asks the next question in one reply', function () {
     $this->tutor->replies = [
         FakeTutor::freeReply(question: 'Q1'),
         ...array_map(fn ($i) => FakeTutor::freeReply($i % 2 ? 'right' : 'partly', "Assessment {$i} (p. 686).", $i < Tutor::QUESTIONS ? 'Q'.($i + 1) : ''), range(1, Tutor::QUESTIONS)),
@@ -351,7 +351,7 @@ test('free answers: the student writes, Bas assesses against the text and asks t
     expect($this->tutor->requests[0]['schema'])->toBe(Tutor::freeSchema());
     expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<mode>free</mode>');
 
-    // Answering costs nothing by itself; the page then asks Bas to assess it.
+    // Answering costs nothing by itself; the page then asks Ibid to assess it.
     $this->postJson(route('discussions.answer', $discussion), ['answer' => 'It is the sentence describing what is explained.'])
         ->assertOk()->assertJson(['pending' => true]);
     expect(count($this->tutor->requests))->toBe(1);
@@ -387,7 +387,7 @@ test('an empty free answer is refused', function () {
     expect($discussion->turns()->count())->toBe(1);
 });
 
-test('in a free discussion the student asks and Bas answers from the text, as long as they like, with no score', function () {
+test('in a free discussion the student asks and Ibid answers from the text, as long as they like, with no score', function () {
     $n = Tutor::QUESTIONS + 2;
     $this->tutor->replies = array_map(fn ($i) => ['answer' => "Answer {$i} (p. 686).", 'citations' => [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']]], range(1, $n));
     // Answers are free text and the level doesn't apply, whatever the form says.
@@ -395,7 +395,7 @@ test('in a free discussion the student asks and Bas answers from the text, as lo
     $discussion = Discussion::sole();
     expect($discussion->mode)->toBe('free')->and($discussion->isOpenEnded())->toBeTrue();
 
-    // Nothing to ask Bas for until the student asks.
+    // Nothing to ask Ibid for until the student asks.
     $discussion->load('turns');
     expect($discussion->awaitingQuestion())->toBeFalse()->and($discussion->canAsk())->toBeTrue();
     $this->get(route('discussions.show', $discussion))->assertSee('Ask me anything about this text')->assertSee('data-pending="0"', false);

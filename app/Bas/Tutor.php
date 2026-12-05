@@ -14,7 +14,7 @@ use App\Readings\Reading;
 use RuntimeException;
 
 /**
- * Bas: asks set-answer questions about a single reading, in one of two
+ * Ibid: asks set-answer questions about a single reading, in one of two
  * parts: the text's key terms, or its argumentative moves.
  *
  * Each API call produces one question with four answers, and for every
@@ -25,7 +25,7 @@ use RuntimeException;
  *
  * Every request carries the whole page-tagged transcription in the system
  * prompt (cached for an hour, so a discussion pays for the text roughly
- * once). Each quotation Bas gives is checked against the transcription
+ * once). Each quotation Ibid gives is checked against the transcription
  * before it is shown.
  */
 class Tutor
@@ -82,7 +82,7 @@ class Tutor
             if ($key['source'] === 'server') {
                 // Our own key failed: not the reader's problem to fix.
                 report($e);
-                throw new RuntimeException('Bas could not be reached just now. Please try again later.');
+                throw new RuntimeException('Ibid could not be reached just now. Please try again later.');
             }
             throw $e;
         }
@@ -97,7 +97,7 @@ class Tutor
 
         if ($open) {
             if (! is_array($data) || blank($data['answer'] ?? null)) {
-                throw new RuntimeException('Bas wrote an answer that did not come out right. Please try again.');
+                throw new RuntimeException('Ibid wrote an answer that did not come out right. Please try again.');
             }
 
             return $discussion->turns()->create([
@@ -114,7 +114,7 @@ class Tutor
 
         if (! is_array($data) || blank($data['question'] ?? null) || count($data['options'] ?? []) < 2
             || collect($data['options'])->where('correct', true)->count() !== 1) {
-            throw new RuntimeException('Bas wrote a question that did not come out right. Please try again.');
+            throw new RuntimeException('Ibid wrote a question that did not come out right. Please try again.');
         }
 
         $options = array_map(fn (array $o) => [
@@ -144,7 +144,7 @@ class Tutor
         if (! is_array($data)
             || ($answer && (! in_array($verdict, ['right', 'partly', 'wrong'], true) || blank($data['feedback'] ?? null)))
             || (! $last && blank($data['question'] ?? null))) {
-            throw new RuntimeException('Bas wrote a reply that did not come out right. Please try again.');
+            throw new RuntimeException('Ibid wrote a reply that did not come out right. Please try again.');
         }
 
         $turn = $discussion->turns()->create([
@@ -201,10 +201,10 @@ class Tutor
         }
 
         if ($message->stopReason === 'refusal') {
-            throw new RuntimeException('Bas declined to write that question. Please try again.');
+            throw new RuntimeException('Ibid declined to write that question. Please try again.');
         }
         if ($message->stopReason === 'max_tokens') {
-            throw new RuntimeException('Bas ran out of room mid-reply. Please try again.');
+            throw new RuntimeException('Ibid ran out of room mid-reply. Please try again.');
         }
 
         $blocks = json_decode(json_encode($message->content), true);
@@ -267,7 +267,7 @@ class Tutor
         ];
     }
 
-    /** The discussion as API messages: Bas's turns replayed verbatim, the student's answers as user turns. */
+    /** The discussion as API messages: Ibid's turns replayed verbatim, the student's answers as user turns. */
     private function messages(Discussion $discussion): array
     {
         $part = $discussion->part;
@@ -275,7 +275,7 @@ class Tutor
         $mode = $discussion->mode ?? 'choice';
         $n = self::QUESTIONS;
         if ($discussion->isOpenEnded()) {
-            // The student asks, Bas answers: one user message per question.
+            // The student asks, Ibid answers: one user message per question.
             return $discussion->turns->map(fn (Turn $turn, int $i) => $turn->role === Turn::BAS
                 ? ['role' => 'assistant', 'content' => $turn->content_blocks]
                 : ['role' => 'user', 'content' => ($i === 0 ? "<part>discussion</part>\n\n" : '')."<question>\n{$turn->body}\n</question>"]
@@ -316,7 +316,7 @@ class Tutor
         return $messages;
     }
 
-    /** Free discussion: Bas answers the student's question from the text. */
+    /** Free discussion: Ibid answers the student's question from the text. */
     public static function answerSchema(): array
     {
         return [
@@ -399,7 +399,7 @@ class Tutor
         $n = self::QUESTIONS;
 
         return <<<PROMPT
-        You are Bas, a reading partner for students of History and Philosophy of Science. You quiz a student on exactly one text: the reading given below, transcribed page by page from the printed source (or, where noted, from a manuscript). The student has just read it and wants to check that they understood it. Pitch the questions at a careful first reading, not at an expert: they test whether the student followed what the text says, not whether they can go beyond it.
+        You are Ibid, a reading partner for students of History and Philosophy of Science. You quiz a student on exactly one text: the reading given below, transcribed page by page from the printed source (or, where noted, from a manuscript). The student has just read it and wants to check that they understood it. Pitch the questions at a careful first reading, not at an expert: they test whether the student followed what the text says, not whether they can go beyond it.
 
         A discussion has one of two parts, named in the first message:
 

@@ -10,7 +10,7 @@ use Anthropic\Core\Exceptions\PermissionDeniedException;
 use Throwable;
 
 /**
- * Checks an API key before it is saved, by looking up the model Bas uses.
+ * Checks an API key before it is saved, by looking up the model Ibid uses.
  * That call is free and proves the key works and can reach the model.
  */
 class KeyChecker

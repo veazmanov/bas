@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
 
-    <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name', 'Bas') }}</title>
+    <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name', 'Ibid') }}</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|source-serif-4:400,400i,600" rel="stylesheet" />
@@ -19,7 +19,7 @@
 <body>
     <header class="bas-header">
         <div class="bas-wrap flex items-center justify-between h-14">
-            <a href="{{ route('home') }}" class="font-semibold" style="color: var(--ink); text-decoration: none;">Bas</a>
+            <a href="{{ route('home') }}" class="font-semibold" style="color: var(--ink); text-decoration: none;">Ibid <span class="bas-meta" style="font-weight: 400;">the HPS bot</span></a>
             <nav class="flex items-center gap-5 text-sm">
                 <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home') ? 'is-active' : '' }}">Readings</a>
                 <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>

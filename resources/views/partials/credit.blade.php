@@ -7,7 +7,7 @@
     <div class="bas-question mb-8">
         You have <strong>${{ number_format($left, 2) }}</strong> of free use left
         (roughly {{ max(1, (int) floor($left / config('bas.anthropic.discussion_cost_estimate'))) }} {{ floor($left / config('bas.anthropic.discussion_cost_estimate')) > 1 ? 'chats' : 'chat' }}).
-        After that, Bas will ask for your own Anthropic API key.
+        After that, Ibid will ask for your own Anthropic API key.
         @unless (request()->routeIs('settings'))
             <a href="{{ route('settings') }}">Add it now</a>.
         @endunless
@@ -17,7 +17,7 @@
         @if ($user->server_spend_usd > 0)
             Your free use is used up. Add your own Anthropic API key to keep discussing.
         @else
-            Bas needs your own Anthropic API key before he can start a chat.
+            Ibid needs your own Anthropic API key before it can start a chat.
         @endif
         @unless (request()->routeIs('settings'))
             <a href="{{ route('settings') }}">Add your key</a>.

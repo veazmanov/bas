@@ -20,7 +20,7 @@ class LoginLinkNotification extends Notification
     public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your Bas login link')
+            ->subject('Your Ibid login link')
             ->line('Click below to log in. This link expires in 15 minutes.')
             ->action('Log in', $this->url)
             ->line("If you didn't request this, you can safely ignore this email.");
