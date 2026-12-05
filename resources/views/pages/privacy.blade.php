@@ -8,7 +8,7 @@
 
         <h2 class="bas-h2">What is stored</h2>
         <ul>
-            <li><strong>Your email address</strong>, to send you login links, and when you first confirmed it.</li>
+            <li><strong>Your email address</strong>, to send you login links, and when you first confirmed it. When you ask to join, your address and the time you asked are kept (and sent by email to Victor) so he can approve the request. If a request is declined, the address is kept so the same request isn't sent again; write to ask for it to be removed.</li>
             <li><strong>Your chats</strong>: every question Ibid asked, your answers and questions, and Ibid's replies, so you can come back to them.</li>
             <li><strong>Usage</strong>: what each reply cost, and how much of your free credit you have used.</li>
             <li><strong>Your Anthropic API key</strong>, if you add one, stored encrypted and only used for your own chats.</li>

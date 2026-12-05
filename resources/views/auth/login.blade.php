@@ -3,12 +3,16 @@
         <div class="rp-flash mb-4">
             {{ __("Check your email: we've sent you a link to log in.") }}
         </div>
+    @elseif (session('status') === 'request-pending')
+        <div class="rp-flash mb-4">
+            {{ __("Thanks! Your request to join is waiting for approval. You'll get an email with your login link once it's approved.") }}
+        </div>
     @elseif (session('status'))
         <div class="rp-flash mb-4">{{ session('status') }}</div>
     @endif
 
     <p class="text-sm mb-4" style="color: var(--ink-soft);">
-        {{ __("Ibid asks you questions about a reading and checks your answers against the text. Enter your email and we'll send you a link to log in; new readers get an account automatically.") }}
+        {{ __("Ibid asks you questions about a reading and checks your answers against the text. Enter your email and we'll send you a link to log in. New readers can ask to join: you'll get your link once your request is approved.") }}
         <a href="{{ route('about') }}" style="color: inherit; text-decoration: underline;">How it works</a>
     </p>
 

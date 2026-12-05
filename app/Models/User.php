@@ -28,6 +28,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'declined_at' => 'datetime',
             'anthropic_api_key' => 'encrypted',
             'server_spend_usd' => 'float',
         ];
@@ -72,7 +74,35 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return in_array(strtolower($this->email), config('bas.admin_emails'), true);
+        return self::isAdminEmail($this->email);
+    }
+
+    public static function isAdminEmail(string $email): bool
+    {
+        return in_array(strtolower($email), config('bas.admin_emails'), true);
+    }
+
+    /** Let in by an admin (or an admin). New sign-ups wait for this. */
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null || $this->isAdmin();
+    }
+
+    public function isPending(): bool
+    {
+        return ! $this->isApproved() && $this->declined_at === null;
+    }
+
+    /** @param  \Illuminate\Database\Eloquent\Builder<self>  $query */
+    public function scopePending($query): void
+    {
+        $query->whereNull('approved_at')->whereNull('declined_at');
+    }
+
+    /** Whether another reader can be let in under the cap (counting approved readers). */
+    public static function hasRoom(): bool
+    {
+        return self::whereNotNull('approved_at')->count() < config('bas.max_users');
     }
 
     /** Dollars of free use left on the server key (null = unlimited). */

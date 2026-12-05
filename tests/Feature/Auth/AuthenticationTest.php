@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\SignupController;
 use App\Models\User;
+use App\Notifications\SignupApproved;
+use App\Notifications\SignupRequested;
 use App\Notifications\LoginLinkNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -22,12 +25,73 @@ test('the allowed address gets a login link and an account', function () {
     Notification::assertSentTo($user, LoginLinkNotification::class);
 });
 
-test('anyone can sign up while there is room', function () {
+test('a new address asks to join: the admins get an email to approve it, and no login link is sent yet', function () {
     Notification::fake();
 
-    $this->post('/login', ['email' => 'reader@example.com'])->assertSessionHas('status', 'login-link-sent');
+    $this->post('/login', ['email' => 'reader@example.com'])->assertSessionHas('status', 'request-pending');
+    $this->get('/login')->assertSee('waiting for approval');
 
-    Notification::assertSentTo(User::where('email', 'reader@example.com')->sole(), LoginLinkNotification::class);
+    $reader = User::where('email', 'reader@example.com')->sole();
+    expect($reader->isPending())->toBeTrue();
+    Notification::assertNothingSentTo($reader);
+    Notification::assertSentOnDemand(SignupRequested::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === ['admin@example.com']
+        && str_contains($n->toMail($notifiable)->actionUrl, '/signups/'.$reader->id));
+
+    // Asking again doesn't send another email, and a pending reader can't log in.
+    $this->travel(10)->minutes();
+    $this->post('/login', ['email' => 'reader@example.com'])->assertSessionHas('status', 'request-pending');
+    Notification::assertSentOnDemandTimes(SignupRequested::class, 1);
+    $this->get(URL::temporarySignedRoute('login.verify', now()->addMinutes(15), ['user' => $reader->id]))
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+});
+
+test('the emailed link approves a request in one more click, without logging in, and the reader gets a login link', function () {
+    Notification::fake();
+    $reader = User::factory()->pending()->create(['email' => 'reader@example.com']);
+
+    $this->get("/signups/{$reader->id}")->assertForbidden();
+    $this->get(SignupController::signed('signups.review', $reader))->assertOk()->assertSee('reader@example.com')->assertSee('Approve');
+
+    $this->post(SignupController::signed('signups.approve', $reader))->assertRedirect();
+    expect($reader->refresh()->isApproved())->toBeTrue();
+    Notification::assertSentTo($reader, SignupApproved::class);
+
+    $this->post('/login', ['email' => 'reader@example.com'])->assertSessionHas('status', 'login-link-sent');
+});
+
+test('a declined request is told so, and gets no more emails to the admins', function () {
+    Notification::fake();
+    $reader = User::factory()->pending()->create(['email' => 'reader@example.com']);
+
+    $this->post(SignupController::signed('signups.decline', $reader))->assertRedirect();
+    expect($reader->refresh()->declined_at)->not->toBeNull();
+
+    $this->post('/login', ['email' => 'reader@example.com'])->assertSessionHasErrors('email');
+    Notification::assertNothingSent();
+});
+
+test('admins see the pending requests and can approve them there; others cannot', function () {
+    Notification::fake();
+    $admin = User::factory()->create(['email' => 'admin@example.com']);
+    $reader = User::factory()->pending()->create(['email' => 'reader@example.com']);
+
+    $this->actingAs($admin)->get('/')->assertSee('Requests (1)');
+    $this->get('/signups')->assertOk()->assertSee('reader@example.com');
+    $this->post(SignupController::signed('signups.approve', $reader))->assertRedirect(route('signups.index'));
+    $this->get('/signups')->assertSee('No requests waiting');
+
+    $this->actingAs(User::factory()->create())->get('/signups')->assertForbidden();
+});
+
+test('approving is refused once Ibid is full', function () {
+    Notification::fake();
+    config(['bas.max_users' => 1]);
+    User::factory()->create();
+    $reader = User::factory()->pending()->create();
+
+    $this->post(SignupController::signed('signups.approve', $reader))->assertSessionHas('error');
+    expect($reader->refresh()->isApproved())->toBeFalse();
 });
 
 test('once 50 readers have confirmed, new addresses are turned away but existing readers and admins are not', function () {
@@ -45,23 +109,14 @@ test('once 50 readers have confirmed, new addresses are turned away but existing
     $this->post('/login', ['email' => 'admin@example.com'])->assertSessionHas('status', 'login-link-sent');
 });
 
-test('an unconfirmed account cannot log in once the cap is reached', function () {
-    config(['bas.max_users' => 1]);
-    User::factory()->create();
-    $late = User::factory()->create(['email' => 'late@example.com', 'email_verified_at' => null]);
-
-    $url = URL::temporarySignedRoute('login.verify', now()->addMinutes(15), ['user' => $late->id]);
-    $this->get($url)->assertRedirect(route('login'))->assertSessionHasErrors('email');
-    $this->assertGuest();
-});
-
 test('a new address gets at most one link per five minutes', function () {
     Notification::fake();
 
+    $reader = User::factory()->unverified()->create(['email' => 'new@example.com']);
     $this->post('/login', ['email' => 'new@example.com']);
     $this->post('/login', ['email' => 'new@example.com']);
 
-    Notification::assertSentTimes(LoginLinkNotification::class, 1);
+    Notification::assertSentToTimes($reader, LoginLinkNotification::class, 1);
 });
 
 test('a valid signed login link logs the allowed user in', function () {

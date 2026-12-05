@@ -8,9 +8,11 @@ isn't the author's view. In Terms and Arguments it only asks; in Free discussion
 
 Laravel 13, SQLite, magic-link login, deployed at https://ibid.vjbe.net
 (https://bas.vjbe.net, its old name, redirects there).
-Same shape as Reps. Sign-up is open until 50 readers have confirmed an
-address (`BAS_MAX_USERS`); after that only existing readers and admins
-(`BAS_ADMIN_EMAILS`) can log in.
+Same shape as Reps. New addresses ask to join: the admins
+(`BAS_ADMIN_EMAILS`) get an email with a signed link to approve or decline,
+and pending requests are listed at /signups. Approving sends the reader a
+login link. At most 50 readers can be approved (`BAS_MAX_USERS`); admins
+always get in.
 
 ## How a discussion works
 

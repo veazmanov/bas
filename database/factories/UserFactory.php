@@ -17,8 +17,18 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
+            'approved_at' => now(),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /** Asked to join, not yet approved. */
+    public function pending(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email_verified_at' => null,
+            'approved_at' => null,
+        ]);
     }
 
     public function unverified(): static

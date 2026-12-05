@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\SendLoginLink;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\SignupRequested;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,10 +20,10 @@ class LoginLinkController extends Controller
     {
         $validated = $request->validate(['email' => ['required', 'email', 'max:255']]);
 
-        $sent = redirect()->route('login')->with('status', 'login-link-sent');
+        $sent = fn () => redirect()->route('login')->with('status', 'login-link-sent');
 
         if ($request->filled('website')) {
-            return $sent;
+            return $sent();
         }
 
         $email = Str::lower($validated['email']);
@@ -35,36 +37,58 @@ class LoginLinkController extends Controller
         RateLimiter::hit($throttleKey, 60);
 
         $user = User::where('email', $email)->first();
+        $pending = fn () => redirect()->route('login')->with('status', 'request-pending');
 
-        if (! $this->mayLogIn($user, $email)) {
+        if ($user?->declined_at !== null && ! $user->isAdmin()) {
+            throw ValidationException::withMessages([
+                'email' => __("Your request to join Ibid wasn't approved. If you think that's a mistake, write to :email.", ['email' => config('bas.contact_email')]),
+            ]);
+        }
+        if ($user?->isPending()) {
+            return $pending();
+        }
+
+        $admin = User::isAdminEmail($email);
+        if ($user === null && ! $admin && ! User::hasRoom()) {
             throw ValidationException::withMessages([
                 'email' => __('Ibid is full for now: sign-ups are limited to :n readers.', ['n' => config('bas.max_users')]),
             ]);
         }
 
-        // New or never-confirmed addresses: at most one link per five minutes,
-        // so the form can't be used to flood someone's inbox.
+        // New or never-confirmed addresses: at most one email per five minutes,
+        // so the form can't be used to flood anyone's inbox (or the admins').
         if ($user === null || $user->email_verified_at === null) {
             $emailThrottleKey = 'unverified-login-link:'.$email;
             if (RateLimiter::tooManyAttempts($emailThrottleKey, 1)) {
-                return $sent;
+                return $user === null && ! $admin ? $pending() : $sent();
             }
             RateLimiter::hit($emailThrottleKey, 300);
         }
 
-        $user ??= User::create(['email' => $email]);
+        if ($user === null && ! $admin) {
+            // A request to join: an admin approves it, then the reader gets their link.
+            $user = User::create(['email' => $email]);
+            if (config('bas.admin_emails')) {
+                Notification::route('mail', config('bas.admin_emails'))->notify(new SignupRequested($user));
+            }
+
+            return $pending();
+        }
+
+        if ($user === null) {
+            $user = User::create(['email' => $email]);
+            $user->forceFill(['approved_at' => now()])->save();
+        }
 
         $sendLoginLink($user);
 
-        return $sent;
+        return $sent();
     }
 
     public function authenticate(Request $request, User $user): RedirectResponse
     {
-        if (! $this->mayLogIn($user, $user->email)) {
-            return redirect()->route('login')->withErrors([
-                'email' => __('Ibid is full for now: sign-ups are limited to :n readers.', ['n' => config('bas.max_users')]),
-            ]);
+        if (! $user->isApproved()) {
+            return redirect()->route('login')->with('status', 'request-pending');
         }
 
         if ($user->email_verified_at === null) {
@@ -75,18 +99,5 @@ class LoginLinkController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('home', absolute: false));
-    }
-
-    /** Readers who have confirmed an address keep access; new ones only while there's room. */
-    private function mayLogIn(?User $user, string $email): bool
-    {
-        if ($user?->email_verified_at !== null) {
-            return true;
-        }
-        if (in_array(Str::lower($email), config('bas.admin_emails'), true)) {
-            return true;
-        }
-
-        return User::whereNotNull('email_verified_at')->count() < config('bas.max_users');
     }
 }

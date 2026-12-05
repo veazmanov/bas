@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\SignupController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\SettingsController;
@@ -9,7 +10,15 @@ use Illuminate\Support\Facades\Route;
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/privacy', 'pages.privacy')->name('privacy');
 
+// Sign-up requests: from the admins' email (signed links, no login needed).
+Route::middleware('signed')->group(function () {
+    Route::get('/signups/{user}', [SignupController::class, 'review'])->name('signups.review');
+    Route::post('/signups/{user}/approve', [SignupController::class, 'approve'])->name('signups.approve');
+    Route::post('/signups/{user}/decline', [SignupController::class, 'decline'])->name('signups.decline');
+});
+
 Route::middleware('auth')->group(function () {
+    Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
     Route::get('/', [ReadingController::class, 'index'])->name('home');
 
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');

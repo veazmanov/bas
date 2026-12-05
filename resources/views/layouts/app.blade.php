@@ -28,6 +28,10 @@
                 <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Courses</a>
                 <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>
                 @include('partials.usage-ring')
+                @if (auth()->user()->isAdmin())
+                    @php($waiting = \App\Models\User::pending()->count())
+                    <a href="{{ route('signups.index') }}" class="bas-nav bas-wide-only {{ request()->routeIs('signups.*') ? 'is-active' : '' }}">Requests{{ $waiting ? " ({$waiting})" : '' }}</a>
+                @endif
                 <a href="{{ route('settings') }}" class="bas-nav bas-wide-only {{ request()->routeIs('settings*') ? 'is-active' : '' }}">Settings</a>
                 <a href="{{ route('about') }}" class="bas-nav bas-wide-only {{ request()->routeIs('about') ? 'is-active' : '' }}">About</a>
                 <form method="POST" action="{{ route('logout') }}" class="bas-wide-only">
