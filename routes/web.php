@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/about', 'pages.about')->name('about');
+Route::view('/privacy', 'pages.privacy')->name('privacy');
 
 Route::middleware('auth')->group(function () {
     Route::get('/', [ReadingController::class, 'index'])->name('home');
@@ -13,6 +15,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings/api-key', [SettingsController::class, 'update'])->name('settings.api-key.update');
     Route::delete('/settings/api-key', [SettingsController::class, 'destroy'])->name('settings.api-key.destroy');
+    Route::get('/settings/export.{format}', [AccountController::class, 'export'])->whereIn('format', ['json', 'md'])->name('account.export');
+    Route::delete('/settings/account', [AccountController::class, 'destroy'])->name('account.destroy');
 
     Route::redirect('/courses', '/');
     Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');

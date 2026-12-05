@@ -716,6 +716,9 @@
     .bas-narrow-only { display: flex; }
 }
 
+/* Destructive buttons */
+.rp-btn.rp-btn-danger { background: var(--error-red); border-color: var(--error-red); color: #fff; }
+
 /* About page */
 .bas-about h2 { margin-top: 28px; }
 .bas-about p, .bas-about ul { margin-top: 10px; }

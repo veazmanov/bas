@@ -56,6 +56,7 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   (`app/Readings/CitationChecker.php`); one that can't be found is shown in
   red as "not found in text", and one found on a different page is shown
   with the corrected page.
+- Settings → Your data: download all chats (Markdown or JSON, `AccountController`) and delete the account. Deleting keeps only the free credit already spent, under an HMAC of the email (`spent_credits`), so signing up again doesn't reset it. `/privacy` says what is stored and where it goes.
 - /about explains how Ibid works (public, linked from the menu and the login page); Settings shows the model and "Coming soon: more models".
 - Chats are saved and listed under Chats (`/chats`; old `/discussions`
   links redirect). In the code a chat is still a `Discussion`.

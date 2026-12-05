@@ -48,4 +48,41 @@
         <p class="mb-3"><strong>Getting a key.</strong> Sign in at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, open Settings → API keys and click Create key. The API is billed separately from a Claude subscription, so add some credit under Billing too.</p>
         <p><strong>How it's kept.</strong> The key is checked with Anthropic before saving, stored encrypted, never shown again in full, and only used to run your own chats. You can remove it at any time.</p>
     </div>
+
+    <h2 class="bas-h1 mt-12" style="font-size: 22px;">Your data</h2>
+    <p class="bas-lede">See the <a href="{{ route('privacy') }}">privacy page</a> for what Ibid stores and where it goes.</p>
+
+    <div class="bas-reading mb-6 flex items-center justify-between gap-4">
+        <div>
+            <div class="bas-who">Download your chats</div>
+            <div class="bas-meta">All your chats, with every question, answer and quotation.</div>
+        </div>
+        <div class="flex gap-2">
+            <a class="rp-btn" href="{{ route('account.export', 'md') }}">Markdown</a>
+            <a class="rp-btn" href="{{ route('account.export', 'json') }}">JSON</a>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ route('account.destroy') }}" class="bas-reading space-y-3" x-data="{ open: {{ $errors->has('confirm') ? 'true' : 'false' }} }">
+        @csrf
+        @method('DELETE')
+        <div class="flex items-center justify-between gap-4">
+            <div>
+                <div class="bas-who">Delete your account</div>
+                <div class="bas-meta">Deletes your account, all your chats and your saved API key. This can't be undone.</div>
+            </div>
+            <button type="button" class="rp-btn" x-show="!open" @click="open = true">Delete…</button>
+        </div>
+        <div x-show="open" x-cloak class="space-y-3">
+            <label for="confirm" class="bas-meta">Type your email address, <strong>{{ $user->email }}</strong>, to confirm. You may want to download your chats first.</label>
+            <input id="confirm" name="confirm" type="text" class="rp-input" autocomplete="off" spellcheck="false">
+            @error('confirm')
+                <p class="rp-error">{{ $message }}</p>
+            @enderror
+            <div class="flex justify-end gap-3">
+                <button type="button" class="bas-link" @click="open = false">Cancel</button>
+                <button type="submit" class="rp-btn rp-btn-danger">Delete my account</button>
+            </div>
+        </div>
+    </form>
 </x-app-layout>

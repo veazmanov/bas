@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -30,6 +31,43 @@ class User extends Authenticatable
             'anthropic_api_key' => 'encrypted',
             'server_spend_usd' => 'float',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // An address that deleted its account before keeps the free credit it spent.
+        static::creating(function (User $user) {
+            $spent = DB::table('spent_credits')->where('email_hash', self::emailHash($user->email))->value('server_spend_usd');
+            if ($spent !== null) {
+                $user->server_spend_usd = (float) $spent;
+            }
+        });
+    }
+
+    /** A keyed hash of an email address: the same address gives the same hash, but the address can't be read back. */
+    public static function emailHash(string $email): string
+    {
+        return hash_hmac('sha256', strtolower(trim($email)), config('app.key'));
+    }
+
+    /**
+     * Delete the account: chats, the stored API key, sessions. Only the free
+     * credit already spent is kept, under a hash of the email.
+     */
+    public function deleteAccount(): void
+    {
+        DB::transaction(function () {
+            if ($this->server_spend_usd > 0) {
+                DB::table('spent_credits')->updateOrInsert(
+                    ['email_hash' => self::emailHash($this->email)],
+                    ['server_spend_usd' => $this->server_spend_usd, 'created_at' => now(), 'updated_at' => now()],
+                );
+            }
+            Turn::whereIn('discussion_id', $this->discussions()->select('id'))->delete();
+            $this->discussions()->delete();
+            DB::table('sessions')->where('user_id', $this->id)->delete();
+            $this->delete();
+        });
     }
 
     public function isAdmin(): bool

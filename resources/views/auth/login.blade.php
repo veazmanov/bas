@@ -3,6 +3,8 @@
         <div class="rp-flash mb-4">
             {{ __("Check your email: we've sent you a link to log in.") }}
         </div>
+    @elseif (session('status'))
+        <div class="rp-flash mb-4">{{ session('status') }}</div>
     @endif
 
     <p class="text-sm mb-4" style="color: var(--ink-soft);">
