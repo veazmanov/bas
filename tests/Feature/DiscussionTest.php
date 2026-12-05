@@ -448,3 +448,15 @@ test('the about page explains how Ibid works, to readers and to visitors who are
     $this->actingAs($this->user)->get(route('about'))->assertOk()->assertSee('Free discussion')->assertSee('Log out');
     $this->get(route('settings'))->assertSee('Coming soon: more models');
 });
+
+test('recent chats are in a sidebar on every page, and an ended chat with no answers shows no score', function () {
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments']);
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.finish', $discussion));
+
+    foreach (['/', route('about'), route('settings'), route('discussions.show', $discussion)] as $url) {
+        $this->get($url)->assertSee('bas-sidebar', false)->assertSee('Recent chats')->assertSee('Hempel (1962/1998)');
+    }
+    $this->get(route('discussions.show', $discussion))->assertSee('is-current', false);
+    $this->get(route('discussions.index'))->assertSee('finished')->assertDontSee('0 of 0 right');
+});

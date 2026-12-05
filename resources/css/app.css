@@ -305,9 +305,8 @@
         padding: 8px 0;
         border-bottom: 1px solid var(--line);
         display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 4px 12px;
+        flex-direction: column;
+        gap: 2px;
     }
 
     .bas-list a {
@@ -669,6 +668,53 @@
 .bas-usage-fill { stroke: var(--ink); stroke-linecap: round; transition: stroke-dasharray 0.4s ease; }
 .bas-usage.is-low .bas-usage-fill { stroke: var(--highlight-line); }
 @media (max-width: 520px) { .bas-usage span { display: none; } }
+
+/* Header spans the page, above the sidebar */
+.bas-header { position: sticky; top: 0; z-index: 35; }
+.bas-header-inner { padding: 0 20px; }
+.bas-header nav { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 640px) { .bas-header-inner { padding: 0 12px; gap: 12px; } .bas-header nav { gap: 12px; } }
+
+/* Wordmark: a serif "Ibid." (a sans capital I reads as l) and a small tagline */
+.bas-brand { display: inline-flex; align-items: baseline; gap: 10px; color: var(--ink); text-decoration: none; }
+.bas-brand-name { font-family: "Source Serif 4", Georgia, serif; font-size: 22px; font-weight: 600; font-style: italic; letter-spacing: -0.01em; }
+.bas-brand-tag { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); padding-left: 10px; border-left: 1px solid var(--line); }
+@media (max-width: 520px) { .bas-brand-tag { display: none; } }
+
+/* Recent chats sidebar: fixed on wide screens, a drawer on narrow ones */
+.bas-sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 40;
+    width: 270px; overflow-y: auto;
+    background: var(--paper-card); border-right: 1px solid var(--line);
+    padding: 12px 8px 24px;
+    transform: translateX(-100%); transition: transform 0.2s ease;
+}
+.bas-sidebar.is-open { transform: none; }
+.bas-sidebar-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.35); }
+.bas-sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 10px; }
+.bas-sidebar-close, .bas-sidebar-toggle { background: none; border: 0; color: var(--ink-soft); font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 6px; }
+.bas-sidebar-toggle { margin-right: 6px; }
+.bas-sidebar ul { display: flex; flex-direction: column; gap: 2px; }
+.bas-sidebar li a { display: flex; flex-direction: column; padding: 7px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bas-sidebar li a:hover { background: var(--paper); }
+.bas-sidebar li a.is-current { background: var(--paper); box-shadow: inset 2px 0 0 var(--ink); }
+.bas-sidebar-title { font-size: 14px; font-weight: 500; }
+.bas-sidebar-sub { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bas-sidebar-all { display: block; margin: 10px 10px 0; font-size: 13px; color: var(--ink-soft); }
+@media (min-width: 1100px) {
+    .bas-sidebar { transform: none; top: 56px; border-top: 1px solid var(--line); }
+    .bas-sidebar-close, .bas-sidebar-toggle, .bas-sidebar-backdrop { display: none !important; }
+    body.has-sidebar .bas-content { margin-left: 270px; }
+}
+
+/* Settings, About and Log out move into the drawer on phones */
+.bas-narrow-only { display: none; }
+.bas-sidebar-menu { margin: 16px 10px 0; padding-top: 12px; border-top: 1px solid var(--line); flex-direction: column; gap: 10px; font-size: 14px; }
+.bas-sidebar-menu a, .bas-sidebar-menu button { color: var(--ink); text-align: left; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+@media (max-width: 640px) {
+    .bas-wide-only { display: none !important; }
+    .bas-narrow-only { display: flex; }
+}
 
 /* About page */
 .bas-about h2 { margin-top: 28px; }

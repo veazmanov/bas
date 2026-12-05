@@ -10,11 +10,8 @@ class ReadingController extends Controller
 {
     public function index(Request $request, ReadingLibrary $library): View
     {
-        $recent = $request->user()->discussions()->with('turns')->latest()->take(8)->get();
-
         return view('courses.index', [
             'courses' => $library->courses(),
-            'recent' => $recent,
         ]);
     }
 

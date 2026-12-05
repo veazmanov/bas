@@ -9,20 +9,6 @@
         <div class="rp-flash mb-6">{{ session('status') }}</div>
     @endif
 
-    @if ($recent->isNotEmpty())
-        <section class="mb-10">
-            <h2 class="bas-h2">Recent chats</h2>
-            <ul class="bas-list">
-                @foreach ($recent as $d)
-                    @php($r = $d->reading())
-                    <li>
-                        <a href="{{ route('discussions.show', $d) }}">{{ $r?->author }} ({{ $r?->year }}), <em>{{ $r?->title }}</em> · {{ $d->settingsLabel() }}</a>
-                        <span class="bas-meta">{{ $d->created_at->format('j M, H:i') }} · {{ $d->statusLabel() }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
 
     <ul class="space-y-3">
         @foreach ($courses as $slug => $course)

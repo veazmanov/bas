@@ -76,9 +76,11 @@ class Discussion extends Model
             return 'in progress';
         }
 
-        return $this->isOpenEnded()
+        $answered = $this->turns->where('role', Turn::STUDENT)->count();
+
+        return $this->isOpenEnded() || $answered === 0
             ? 'finished'
-            : 'finished, '.$this->score().' of '.$this->turns->where('role', Turn::STUDENT)->count().' right';
+            : 'finished, '.$this->score().' of '.$answered.' right';
     }
 
     public function modeLabel(): string

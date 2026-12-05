@@ -16,18 +16,21 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body>
+<body x-data="{ sidebar: false }" @keydown.escape.window="sidebar = false" class="{{ auth()->check() ? 'has-sidebar' : '' }}">
     <header class="bas-header">
-        <div class="bas-wrap flex items-center justify-between h-14">
-            <a href="{{ auth()->check() ? route('home') : route('login') }}" class="font-semibold" style="color: var(--ink); text-decoration: none;">Ibid <span class="bas-meta" style="font-weight: 400;">the HPS bot</span></a>
+        <div class="bas-header-inner flex items-center gap-5 h-14">
+            @auth
+                <button type="button" class="bas-sidebar-toggle" @click="sidebar = ! sidebar" aria-label="Recent chats">☰</button>
+            @endauth
+            <a href="{{ auth()->check() ? route('home') : route('login') }}" class="bas-brand mr-auto"><span class="bas-brand-name">Ibid.</span><span class="bas-brand-tag">the HPS bot</span></a>
             <nav class="flex items-center gap-5 text-sm">
                 @auth
                 <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Courses</a>
                 <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>
                 @include('partials.usage-ring')
-                <a href="{{ route('settings') }}" class="bas-nav {{ request()->routeIs('settings*') ? 'is-active' : '' }}">Settings</a>
-                <a href="{{ route('about') }}" class="bas-nav {{ request()->routeIs('about') ? 'is-active' : '' }}">About</a>
-                <form method="POST" action="{{ route('logout') }}">
+                <a href="{{ route('settings') }}" class="bas-nav bas-wide-only {{ request()->routeIs('settings*') ? 'is-active' : '' }}">Settings</a>
+                <a href="{{ route('about') }}" class="bas-nav bas-wide-only {{ request()->routeIs('about') ? 'is-active' : '' }}">About</a>
+                <form method="POST" action="{{ route('logout') }}" class="bas-wide-only">
                     @csrf
                     <button type="submit" class="bas-nav">Log out</button>
                 </form>
@@ -39,6 +42,11 @@
         </div>
     </header>
 
+    @auth
+        @include('partials.sidebar')
+    @endauth
+
+    <div class="bas-content">
     <main class="bas-wrap py-8">
         @if (session('error'))
             <div class="bas-alert mb-6">
@@ -52,6 +60,7 @@
         {{ $slot }}
     </main>
     @include('partials.footer')
+    </div>
 </body>
 
 </html>

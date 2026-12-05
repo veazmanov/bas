@@ -68,7 +68,7 @@ class Tutor
         $key = $user->apiKeyForRequest() ?? throw new MissingApiKey(
             $user->server_spend_usd > 0
                 ? 'Your free credit is used up. Add your own Anthropic API key in Settings to keep going. Rather not deal with API keys? Write to '.config('bas.contact_email').' and we will work something out.'
-                : 'Add your Anthropic API key in Settings before starting a discussion.'
+                : 'Add your Anthropic API key in Settings before starting a chat.'
         );
 
         try {
