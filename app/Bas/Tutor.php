@@ -36,6 +36,7 @@ class Tutor
     public const PARTS = [
         'terms' => 'Terms',
         'arguments' => 'Arguments',
+        'discussion' => 'Free discussion',
     ];
 
     public const MODES = [
@@ -123,11 +124,13 @@ class Tutor
     private function freeTurn(Discussion $discussion, Reading $reading, mixed $data, array $usage): Turn
     {
         $answer = $discussion->turns->last()?->role === Turn::STUDENT ? $discussion->turns->last() : null;
-        $last = $discussion->questionCount() >= self::QUESTIONS;
-        $verdict = $data['verdict'] ?? null;
+        $open = $discussion->isOpenEnded();
+        $last = ! $open && $discussion->questionCount() >= self::QUESTIONS;
+        $verdict = $open ? null : ($data['verdict'] ?? null);
 
         if (! is_array($data)
-            || ($answer && (! in_array($verdict, ['right', 'partly', 'wrong'], true) || blank($data['feedback'] ?? null)))
+            || ($answer && blank($data['feedback'] ?? null))
+            || ($answer && ! $open && ! in_array($verdict, ['right', 'partly', 'wrong'], true))
             || (! $last && blank($data['question'] ?? null))) {
             throw new RuntimeException('Bas wrote a reply that did not come out right. Please try again.');
         }
@@ -140,7 +143,7 @@ class Tutor
         ] + $usage);
 
         if ($answer) {
-            $answer->update(['verdict' => $verdict, 'correct' => $verdict === 'right']);
+            $answer->update($open ? [] : ['verdict' => $verdict, 'correct' => $verdict === 'right']);
         }
         if ($last) {
             $discussion->forceFill(['finished_at' => now()])->save();
@@ -259,9 +262,11 @@ class Tutor
         $level = $discussion->level ?? 'medium';
         $mode = $discussion->mode ?? 'choice';
         $n = self::QUESTIONS;
+        $open = $discussion->isOpenEnded();
         $messages = [[
             'role' => 'user',
-            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\nI have read the text. Please ask question 1 of {$n}.",
+            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\n"
+                .($open ? 'I have read the text. Please open the discussion with your first question.' : "I have read the text. Please ask question 1 of {$n}."),
         ]];
 
         $asked = 0;
@@ -269,6 +274,12 @@ class Tutor
             if ($turn->role === Turn::BAS) {
                 $messages[] = ['role' => 'assistant', 'content' => $turn->content_blocks];
                 $asked += filled($turn->question) ? 1 : 0;
+
+                continue;
+            }
+
+            if ($open) {
+                $messages[] = ['role' => 'user', 'content' => "My reply:\n\n<reply>\n{$turn->body}\n</reply>\n\nPlease respond and carry the discussion on."];
 
                 continue;
             }
@@ -369,6 +380,8 @@ class Tutor
         <part>terms</part>: the text's key terms. Pick the {$n} terms, distinctions or technical notions that matter most for understanding this text (the author's own vocabulary, such as a coined term, a term of art they define, or an everyday word they use in a special sense), roughly in the order they appear. Each question asks what the author means by one of them, or how two of them differ. The right answer gives the author's meaning as the text states or uses it.
 
         <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, {$n} steps. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
+
+        <part>discussion</part>: a free discussion of the text, Socratic in style, always in free mode, with no fixed number of questions and no verdicts (always give the verdict "none"). Open with one question about something central to the text. After that, each reply responds to what the student just wrote, in `feedback`: take up their point, press on what is unclear or doubtful, and set it against what the text says, with block quotations as described under "Explaining each answer". Then ask one question that carries the discussion on, following where the student is taking it as long as it stays with this text; bring it back to the text if it drifts. The student may raise their own points or ask you something. Don't answer for them: point them to the passage that bears on it, quoted, and ask a question that helps them work it out. The discussion goes on until the student ends it, so always ask a next question.
 
         The first message also names a level, which sets how hard the questions are:
 

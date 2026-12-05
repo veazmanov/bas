@@ -53,6 +53,34 @@ class Discussion extends Model
         return $this->mode === 'free';
     }
 
+    /** A free discussion: free answers, no question count, no score; it ends when the student ends it. */
+    public function isOpenEnded(): bool
+    {
+        return $this->part === 'discussion';
+    }
+
+    /** Part, level and mode for lists and headers, e.g. "Terms · Medium · Free answer". */
+    public function settingsLabel(): string
+    {
+        return implode(' · ', array_filter([
+            $this->partLabel(),
+            $this->levelLabel(),
+            $this->isOpenEnded() ? null : $this->modeLabel(),
+        ]));
+    }
+
+    /** "finished, 3 of 5 right", "finished" or "in progress". */
+    public function statusLabel(): string
+    {
+        if (! $this->isFinished()) {
+            return 'in progress';
+        }
+
+        return $this->isOpenEnded()
+            ? 'finished'
+            : 'finished, '.$this->score().' of '.$this->turns->where('role', Turn::STUDENT)->count().' right';
+    }
+
     public function modeLabel(): string
     {
         return Tutor::MODES[$this->mode ?? 'choice'] ?? ucfirst($this->mode);

@@ -11,7 +11,7 @@
     @if (filled($turn->body))
         @php($verdict = ($turns[$i - 1] ?? null)?->verdict)
         <div class="bas-msg is-bas">
-            <div class="bas-bubble bas-feedback {{ $verdict === 'right' ? 'is-correct' : ($verdict === 'partly' ? 'is-partly' : 'is-wrong') }}">
+            <div class="bas-bubble bas-feedback {{ ['right' => 'is-correct', 'partly' => 'is-partly', 'wrong' => 'is-wrong'][$verdict] ?? 'is-plain' }}">
                 <div class="bas-who">{{ ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite'][$verdict] ?? 'Bas' }}</div>
                 <div class="bas-prose bas-math">{{ $turn->body }}</div>
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
@@ -23,7 +23,9 @@
         @php($n++)
         <div class="bas-msg is-bas" id="q{{ $n }}">
             <div class="bas-bubble">
-                <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
+                @unless ($discussion->isOpenEnded())
+                    <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
+                @endunless
                 <div class="bas-prose bas-math">{{ $turn->question }}</div>
             </div>
         </div>
@@ -35,7 +37,7 @@
         class="bas-compose" x-data="{ busy: false, text: '' }" @submit="busy = true">
         @csrf
         <textarea name="answer" rows="4" x-model="text" required maxlength="5000" aria-label="Your answer"
-            placeholder="Your answer, in your own words…"
+            placeholder="{{ $discussion->isOpenEnded() ? 'Your reply, a point of your own, or a question…' : 'Your answer, in your own words…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta">⌘/Ctrl + Enter to send</span>

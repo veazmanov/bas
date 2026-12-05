@@ -15,8 +15,8 @@
                 @foreach ($recent as $d)
                     @php($r = $d->reading())
                     <li>
-                        <a href="{{ route('discussions.show', $d) }}">{{ $r?->author }} ({{ $r?->year }}), <em>{{ $r?->title }}</em> · {{ $d->partLabel() }} · {{ $d->levelLabel() }}{{ $d->isFree() ? ' · Free answer' : '' }}</a>
-                        <span class="bas-meta">{{ $d->created_at->format('j M, H:i') }} · {{ $d->isFinished() ? 'finished, '.$d->score().' right' : 'in progress' }}</span>
+                        <a href="{{ route('discussions.show', $d) }}">{{ $r?->author }} ({{ $r?->year }}), <em>{{ $r?->title }}</em> · {{ $d->settingsLabel() }}</a>
+                        <span class="bas-meta">{{ $d->created_at->format('j M, H:i') }} · {{ $d->statusLabel() }}</span>
                     </li>
                 @endforeach
             </ul>

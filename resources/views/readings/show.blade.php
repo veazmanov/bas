@@ -5,12 +5,13 @@
 
     @include('partials.credit', ['user' => auth()->user()])
 
-    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false }" @submit="busy = true">
+    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false, part: '{{ old('part', 'terms') }}' }" @submit="busy = true">
         @csrf
         @php($choices = [
             ['part', 'Part', \App\Bas\Tutor::PARTS, 'terms', [
                 'terms' => "What the author means by their key words and distinctions.",
                 'arguments' => "What the author is doing, step by step.",
+                'discussion' => "An open conversation about the text, for as long as you like. No score.",
             ]],
             ['level', 'Level', \App\Bas\Tutor::LEVELS, 'medium', [
                 'easy' => "What the text says.",
@@ -23,12 +24,13 @@
             ]],
         ])
         @foreach ($choices as [$name, $legend, $options, $default, $hints])
-            <fieldset class="bas-setup-row">
+            <fieldset class="bas-setup-row" @if ($name === 'mode') x-show="part !== 'discussion'" @endif>
                 <legend class="bas-setup-label">{{ $legend }}</legend>
                 <div class="bas-choices">
                     @foreach ($options as $value => $label)
                         <label class="bas-choice">
-                            <input type="radio" name="{{ $name }}" value="{{ $value }}" @checked(old($name, $default) === $value)>
+                            <input type="radio" name="{{ $name }}" value="{{ $value }}" @checked(old($name, $default) === $value)
+                                @if ($name === 'part') x-model="part" @endif>
                             <span><strong>{{ $label }}</strong><small>{{ $hints[$value] ?? '' }}</small></span>
                         </label>
                     @endforeach
@@ -36,7 +38,8 @@
             </fieldset>
         @endforeach
 
-        <p class="bas-meta mb-4">Each part is {{ \App\Bas\Tutor::QUESTIONS }} questions, and every explanation points you to the page.</p>
+        <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments are {{ \App\Bas\Tutor::QUESTIONS }} questions each, and every explanation points you to the page.</p>
+        <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>You write freely; Bas responds with the text, quoted, and asks the next question. End it whenever you like.</p>
         <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>
     </form>
 </x-app-layout>

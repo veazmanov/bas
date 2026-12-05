@@ -3,7 +3,7 @@
         <a href="{{ route('home') }}" class="bas-meta">&larr; Readings</a>
         <div class="bas-ref mt-2">{!! $reading?->apaHtml() !!}</div>
         <div class="bas-meta mt-1">
-            <span class="bas-part">{{ $discussion->partLabel() }} · {{ $discussion->levelLabel() }} · {{ $discussion->modeLabel() }}</span>
+            <span class="bas-part">{{ $discussion->settingsLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}
         </div>
     </div>
@@ -28,9 +28,9 @@
     <div class="mt-10 flex gap-6">
         @unless ($discussion->isFinished())
             <form method="POST" action="{{ route('discussions.finish', $discussion) }}"
-                onsubmit="return confirm('End this part now?')">
+                onsubmit="return confirm('{{ $discussion->isOpenEnded() ? 'End this discussion?' : 'End this part now?' }}')">
                 @csrf
-                <button type="submit" class="bas-link">End this part</button>
+                <button type="submit" class="bas-link">{{ $discussion->isOpenEnded() ? 'End the discussion' : 'End this part' }}</button>
             </form>
         @endunless
         <form method="POST" action="{{ route('discussions.destroy', $discussion) }}"

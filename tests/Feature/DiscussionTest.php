@@ -386,3 +386,39 @@ test('an empty free answer is refused', function () {
     $this->postJson(route('discussions.answer', $discussion), ['answer' => ''])->assertStatus(422);
     expect($discussion->turns()->count())->toBe(1);
 });
+
+test('a free discussion goes on past five questions, has no score, and ends when the student ends it', function () {
+    $n = Tutor::QUESTIONS + 2;
+    $this->tutor->replies = [
+        FakeTutor::freeReply(question: 'Q1'),
+        ...array_map(fn ($i) => FakeTutor::freeReply('right', "Reply {$i} (p. 686).", 'Q'.($i + 1)), range(1, $n)),
+    ];
+    // Answers are always free text, whatever the form says.
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'discussion', 'mode' => 'choice']);
+    $discussion = Discussion::sole();
+    expect($discussion->mode)->toBe('free')->and($discussion->isOpenEnded())->toBeTrue();
+
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Q1') && ! str_contains($html, 'Question 1 of'));
+    expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<part>discussion</part>')->toContain('open the discussion');
+
+    foreach (range(1, $n) as $i) {
+        $this->postJson(route('discussions.answer', $discussion), ['answer' => "Thought {$i}"])->assertOk();
+        $this->postJson(route('discussions.next', $discussion))->assertOk();
+    }
+
+    $discussion->refresh()->load('turns');
+    expect($discussion->isFinished())->toBeFalse()
+        ->and($discussion->openQuestion()?->question)->toBe('Q'.($n + 1))
+        ->and($discussion->turns->where('role', Turn::STUDENT)->pluck('verdict')->filter()->all())->toBe([]);
+    expect(end($this->tutor->requests)['messages'][2 * $n]['content'])->toContain('<reply>')->toContain("Thought {$n}")->toContain('carry the discussion on');
+
+    $this->post(route('discussions.finish', $discussion));
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('the end of this discussion')->assertDontSee('You got')->assertSee('Free discussion · Medium');
+});
+
+test('the setup page offers a free discussion', function () {
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
+        ->assertSee('Free discussion')->assertSee('value="discussion"', false);
+});
