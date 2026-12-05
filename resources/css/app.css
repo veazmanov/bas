@@ -654,6 +654,62 @@
     border-left-color: var(--error-red);
 }
 
+/* Courses and the reading rows */
+.bas-course {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--line);
+}
+.bas-course .bas-meta { font-family: inherit; font-size: 15px; font-weight: 400; margin-left: 6px; }
+.bas-reading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.bas-reading .bas-ref { flex: 1; min-width: 0; }
+.bas-reading-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+    text-align: right;
+}
+.bas-reading-action .rp-btn { white-space: nowrap; }
+@media (max-width: 520px) {
+    .bas-reading { flex-direction: column; align-items: stretch; }
+    .bas-reading-action { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+
+/* Chat setup page */
+.bas-setup-row { border: 0; padding: 0; margin: 0 0 20px; }
+.bas-setup-label { font-weight: 600; margin-bottom: 8px; }
+.bas-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.bas-choice { cursor: pointer; }
+.bas-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.bas-choice span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink-soft);
+}
+.bas-choice small { font-size: 13px; line-height: 1.4; }
+.bas-choice strong { color: var(--ink); font-weight: 600; }
+.bas-choice input:checked + span {
+    background: var(--paper-card);
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+}
+.bas-choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
 /* Level picker: a small segmented control. */
 .bas-levels {
     display: inline-flex;

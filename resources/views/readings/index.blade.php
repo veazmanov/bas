@@ -10,7 +10,7 @@
 
     @if ($recent->isNotEmpty())
         <section class="mb-10">
-            <h2 class="bas-h2">Recent discussions</h2>
+            <h2 class="bas-h2">Recent chats</h2>
             <ul class="bas-list">
                 @foreach ($recent as $d)
                     @php($r = $d->reading())
@@ -23,47 +23,29 @@
         </section>
     @endif
 
-    @foreach ($weeks as $week => $readings)
-        <section class="mb-8">
-            <h2 class="bas-h2">Week {{ $week }}: {{ $readings->first()->weekTitle }}</h2>
-            <ul class="space-y-3">
-                @foreach ($readings as $reading)
-                    <li class="bas-reading {{ $reading->isAvailable() ? '' : 'is-unavailable' }}">
-                        <div class="bas-ref">{!! $reading->apaHtml() !!}</div>
-                        <div class="mt-2 flex items-center gap-3">
-                            @if ($reading->isAvailable())
-                                <div class="flex flex-wrap items-center gap-2" x-data="{ busy: false, open: false, level: 'medium', mode: 'choice' }">
-                                    <button type="button" class="rp-btn rp-btn-solid" x-show="!open" @click="open = true">Start quiz</button>
-                                    <div class="bas-levels" x-show="open" x-cloak role="radiogroup" aria-label="Level">
-                                        @foreach (\App\Bas\Tutor::LEVELS as $level => $label)
-                                            <button type="button" role="radio" :aria-checked="level === '{{ $level }}'"
-                                                :class="{ 'is-on': level === '{{ $level }}' }" @click="level = '{{ $level }}'">{{ $label }}</button>
-                                        @endforeach
-                                    </div>
-                                    <div class="bas-levels" x-show="open" x-cloak role="radiogroup" aria-label="Answers">
-                                        @foreach (\App\Bas\Tutor::MODES as $mode => $label)
-                                            <button type="button" role="radio" :aria-checked="mode === '{{ $mode }}'"
-                                                :class="{ 'is-on': mode === '{{ $mode }}' }" @click="mode = '{{ $mode }}'">{{ $label }}</button>
-                                        @endforeach
-                                    </div>
-                                    @foreach (\App\Bas\Tutor::PARTS as $part => $label)
-                                        <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" @submit="busy = true" x-show="open" x-cloak>
-                                            @csrf
-                                            <input type="hidden" name="part" value="{{ $part }}">
-                                            <input type="hidden" name="level" :value="level" value="medium">
-                                            <input type="hidden" name="mode" :value="mode" value="choice">
-                                            <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">{{ $label }}</button>
-                                        </form>
-                                    @endforeach
-                                    <span class="bas-meta" x-show="!busy">{{ $reading->pageRange() }}</span>
+    @foreach ($courses as $course)
+        <section class="mb-10">
+            <h2 class="bas-course">{{ $course['title'] }} <span class="bas-meta">{{ $course['name'] }}</span></h2>
+            @foreach ($course['weeks'] as $week => $readings)
+                <section class="mb-8">
+                    <h3 class="bas-h2">Week {{ $week }}: {{ $readings->first()->weekTitle }}</h3>
+                    <ul class="space-y-3">
+                        @foreach ($readings as $reading)
+                            <li class="bas-reading {{ $reading->isAvailable() ? '' : 'is-unavailable' }}">
+                                <div class="bas-ref">{!! $reading->apaHtml() !!}</div>
+                                <div class="bas-reading-action">
+                                    @if ($reading->isAvailable())
+                                        <a class="rp-btn rp-btn-solid" href="{{ route('readings.show', $reading->slug) }}">Start chat</a>
+                                        <span class="bas-meta">{{ $reading->pageRange() }}</span>
+                                    @else
+                                        <span class="bas-meta">No transcription yet</span>
+                                    @endif
                                 </div>
-                            @else
-                                <span class="bas-meta">No transcription yet</span>
-                            @endif
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endforeach
         </section>
     @endforeach
 </x-app-layout>

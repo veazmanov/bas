@@ -9,14 +9,18 @@ class ReadingLibrary
     /** @var Collection<string, Reading>|null */
     private ?Collection $readings = null;
 
+    /** @var array<string, mixed>|null the decoded readings.json */
+    private ?array $data = null;
+
     public function __construct(private readonly string $path, private readonly string $textsPath) {}
 
     /** @return Collection<string, Reading> keyed by slug, in syllabus order */
     public function all(): Collection
     {
-        return $this->readings ??= collect(json_decode(file_get_contents($this->path.'/readings.json'), true)['readings'])
+        return $this->readings ??= collect($this->data()['readings'])
             ->mapWithKeys(fn (array $r) => [$r['slug'] => new Reading(
                 slug: $r['slug'],
+                course: $r['course'],
                 week: $r['week'],
                 weekTitle: $r['week_title'],
                 author: $r['author'],
@@ -27,6 +31,31 @@ class ReadingLibrary
                 path: ($r['file'] ?? null) ? $this->textsPath.'/'.$r['file'] : null,
                 hidden: (bool) ($r['hidden'] ?? false),
             )]);
+    }
+
+    /** @return array<string, mixed> */
+    private function data(): array
+    {
+        return $this->data ??= json_decode(file_get_contents($this->path.'/readings.json'), true);
+    }
+
+    /**
+     * The courses in order, each with its listed readings grouped by week:
+     * [slug => ['title' => 'POS II', 'name' => ..., 'url' => ..., 'weeks' => [week => [slug => Reading]]]].
+     * A course with no listed readings is left out.
+     *
+     * @return Collection<string, array<string, mixed>>
+     */
+    public function courses(): Collection
+    {
+        return collect($this->data()['courses'] ?? [])
+            ->mapWithKeys(fn (array $c) => [$c['slug'] => [
+                'title' => $c['title'],
+                'name' => $c['name'] ?? $c['title'],
+                'url' => $c['url'] ?? null,
+                'weeks' => $this->byWeek($c['slug']),
+            ]])
+            ->filter(fn (array $c) => $c['weeks']->isNotEmpty());
     }
 
     public function find(string $slug): ?Reading
@@ -41,8 +70,10 @@ class ReadingLibrary
      *
      * @return Collection<int, Collection<string, Reading>>
      */
-    public function byWeek(): Collection
+    public function byWeek(?string $course = null): Collection
     {
-        return $this->all()->reject(fn (Reading $r) => $r->hidden)->groupBy(fn (Reading $r) => $r->week, preserveKeys: true);
+        return $this->all()
+            ->reject(fn (Reading $r) => $r->hidden || ($course !== null && $r->course !== $course))
+            ->groupBy(fn (Reading $r) => $r->week, preserveKeys: true);
     }
 }

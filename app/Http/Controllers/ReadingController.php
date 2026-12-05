@@ -13,8 +13,20 @@ class ReadingController extends Controller
         $recent = $request->user()->discussions()->with('turns')->latest()->take(8)->get();
 
         return view('readings.index', [
-            'weeks' => $library->byWeek(),
+            'courses' => $library->courses(),
             'recent' => $recent,
+        ]);
+    }
+
+    /** The chat setup page for one reading: part, level and answers. */
+    public function show(string $slug, ReadingLibrary $library): View
+    {
+        $reading = $library->find($slug);
+        abort_unless($reading && $reading->isAvailable() && ! $reading->hidden, 404);
+
+        return view('readings.show', [
+            'reading' => $reading,
+            'course' => $library->courses()->get($reading->course),
         ]);
     }
 }

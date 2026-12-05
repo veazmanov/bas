@@ -34,10 +34,10 @@
             </form>
         @endunless
         <form method="POST" action="{{ route('discussions.destroy', $discussion) }}"
-            onsubmit="return confirm('Delete this discussion? This can\'t be undone.')">
+            onsubmit="return confirm('Delete this chat? This can\'t be undone.')">
             @csrf
             @method('DELETE')
-            <button type="submit" class="bas-link">Delete this discussion</button>
+            <button type="submit" class="bas-link">Delete this chat</button>
         </form>
     </div>
 </x-app-layout>

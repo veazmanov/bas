@@ -18,18 +18,42 @@ beforeEach(function () {
 /** Start a part and have Bas write question 1, as the page does. */
 function start(string $slug = 'hempel-1962', string $part = 'terms')
 {
-    $response = test()->post("/readings/{$slug}/discussions", ['part' => $part]);
+    $response = test()->post("/readings/{$slug}/chats", ['part' => $part]);
     $discussion = Discussion::latest('id')->first();
 
     return $discussion ? test()->post(route('discussions.next', $discussion)) : $response;
 }
 
-test('the home page lists the readings by week, each with a Start quiz button that offers Terms and Arguments', function () {
+test('the chat setup page offers part, level and answers, and starts a chat', function () {
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
+        ->assertOk()
+        ->assertSee('Terms')->assertSee('Arguments')
+        ->assertSee('Hard')->assertSee('Free answer')
+        ->assertSee('Start chat')
+        ->assertSee(route('discussions.store', 'hempel-1962'));
+
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'arguments', 'level' => 'hard', 'mode' => 'free'])
+        ->assertRedirect();
+    expect($this->user->discussions()->first())
+        ->part->toBe('arguments')->level->toBe('hard')->mode->toBe('free');
+});
+
+test('a reading without a transcription, or a hidden one, has no setup page', function () {
+    $this->actingAs($this->user)->get(route('readings.show', 'gayon-2004'))->assertNotFound();
+    $this->get(route('readings.show', 'ismael-2014'))->assertNotFound();
+});
+
+test('old discussion links redirect to chats', function () {
+    $this->actingAs($this->user)->get('/discussions')->assertRedirect('/chats');
+    $this->get('/discussions/7')->assertRedirect('/chats/7');
+});
+
+test('the home page lists the readings by course and week, each with a Start chat button', function () {
     $this->actingAs($this->user)->get('/')
         ->assertOk()
         ->assertSee('Week 1: Explanation')
         ->assertSee('Two basic types of scientific explanation')
-        ->assertSee('Start quiz')->assertSee('Arguments')
+        ->assertSee('POS II')->assertSee('Start chat')->assertSee(route('readings.show', 'hempel-1962'))
         ->assertSee('Real patterns')
         ->assertSee('No transcription yet');
 });
@@ -37,7 +61,7 @@ test('the home page lists the readings by week, each with a Start quiz button th
 test('starting a part opens the chat at once; the page then has Bas write question 1 with the whole text', function () {
     $this->tutor->replies = [FakeTutor::reply('What does Hempel mean by "explanans"?')];
 
-    $response = $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'arguments']);
+    $response = $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments']);
 
     $discussion = Discussion::sole();
     $response->assertRedirect(route('discussions.show', $discussion));
@@ -63,7 +87,7 @@ test('starting a part opens the chat at once; the page then has Bas write questi
 });
 
 test('an unknown part is refused', function () {
-    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'vibes'])->assertSessionHasErrors('part');
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'vibes'])->assertSessionHasErrors('part');
     expect(Discussion::count())->toBe(0);
 });
 
@@ -150,7 +174,7 @@ test('a malformed question from Bas is not saved', function () {
     $bad['options'][0]['correct'] = true; // two right answers
     $this->tutor->replies = [$bad];
 
-    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
 
     $this->postJson(route('discussions.next', Discussion::sole()))->assertStatus(422)->assertJsonStructure(['error']);
     expect(Turn::count())->toBe(0);
@@ -205,7 +229,7 @@ test('past discussions are listed with their part', function () {
     $this->actingAs($this->user);
     start('woody-2015', 'arguments');
 
-    $this->get('/discussions')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Arguments');
+    $this->get('/chats')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Arguments');
 });
 
 test('discussions run on the user\'s own API key', function () {
@@ -286,7 +310,7 @@ test('answering from the page returns the updated chat, waiting on the next ques
 
 test('while Bas is already writing, a second request waits instead of asking twice', function () {
     $this->tutor->replies = [FakeTutor::reply()];
-    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
     $discussion = Discussion::sole();
 
     $lock = Cache::lock("discussion:{$discussion->id}:next", 300);
@@ -300,7 +324,7 @@ test('while Bas is already writing, a second request waits instead of asking twi
 
 test('a part can be started at a level, which Bas is told and the page shows', function () {
     $this->tutor->replies = [FakeTutor::reply()];
-    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms', 'level' => 'hard']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'hard']);
     $discussion = Discussion::sole();
     expect($discussion->level)->toBe('hard');
 
@@ -308,8 +332,8 @@ test('a part can be started at a level, which Bas is told and the page shows', f
     expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<level>hard</level>');
     $this->get(route('discussions.show', $discussion))->assertSee('Terms · Hard');
 
-    $this->post('/readings/hempel-1962/discussions', ['part' => 'terms', 'level' => 'impossible'])->assertSessionHasErrors('level');
-    $this->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'impossible'])->assertSessionHasErrors('level');
+    $this->post('/readings/hempel-1962/chats', ['part' => 'terms']);
     expect(Discussion::latest('id')->first()->level)->toBe('medium');
 });
 
@@ -318,7 +342,7 @@ test('free answers: the student writes, Bas assesses against the text and asks t
         FakeTutor::freeReply(question: 'Q1'),
         ...array_map(fn ($i) => FakeTutor::freeReply($i % 2 ? 'right' : 'partly', "Assessment {$i} (p. 686).", $i < Tutor::QUESTIONS ? 'Q'.($i + 1) : ''), range(1, Tutor::QUESTIONS)),
     ];
-    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'arguments', 'level' => 'easy', 'mode' => 'free']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'level' => 'easy', 'mode' => 'free']);
     $discussion = Discussion::sole();
     expect($discussion->mode)->toBe('free');
 
@@ -355,7 +379,7 @@ test('free answers: the student writes, Bas assesses against the text and asks t
 
 test('an empty free answer is refused', function () {
     $this->tutor->replies = [FakeTutor::freeReply()];
-    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms', 'mode' => 'free']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'free']);
     $discussion = Discussion::sole();
     $this->post(route('discussions.next', $discussion));
 

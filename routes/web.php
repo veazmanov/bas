@@ -12,20 +12,25 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/api-key', [SettingsController::class, 'update'])->name('settings.api-key.update');
     Route::delete('/settings/api-key', [SettingsController::class, 'destroy'])->name('settings.api-key.destroy');
 
-    Route::post('/readings/{slug}/discussions', [DiscussionController::class, 'store'])
+    Route::get('/readings/{slug}', [ReadingController::class, 'show'])->name('readings.show');
+    Route::post('/readings/{slug}/chats', [DiscussionController::class, 'store'])
         ->name('discussions.store');
 
-    Route::get('/discussions', [DiscussionController::class, 'index'])->name('discussions.index');
-    Route::get('/discussions/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
-    Route::get('/discussions/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
-    Route::post('/discussions/{discussion}/answers', [DiscussionController::class, 'answer'])
+    Route::get('/chats', [DiscussionController::class, 'index'])->name('discussions.index');
+    Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
+    Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
+    Route::post('/chats/{discussion}/answers', [DiscussionController::class, 'answer'])
         ->name('discussions.answer');
-    Route::post('/discussions/{discussion}/next', [DiscussionController::class, 'next'])
+    Route::post('/chats/{discussion}/next', [DiscussionController::class, 'next'])
         ->name('discussions.next');
-    Route::post('/discussions/{discussion}/finish', [DiscussionController::class, 'finish'])
+    Route::post('/chats/{discussion}/finish', [DiscussionController::class, 'finish'])
         ->name('discussions.finish');
-    Route::delete('/discussions/{discussion}', [DiscussionController::class, 'destroy'])
+    Route::delete('/chats/{discussion}', [DiscussionController::class, 'destroy'])
         ->name('discussions.destroy');
+
+    // Old links from before discussions were called chats.
+    Route::redirect('/discussions', '/chats', 301);
+    Route::permanentRedirect('/discussions/{id}', '/chats/{id}');
 });
 
 require __DIR__.'/auth.php';

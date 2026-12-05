@@ -1,8 +1,17 @@
 {
-  "_about": "Readings from https://notes.vjbe.net/4v5bf/ in syllabus order. 'apa' is an APA 7 reference (*asterisks* mark italics). 'file' is the page-numbered transcription made by tools/transcribe.py from the PDF in Zotero (zotero_item_id); null where there is no PDF yet. 'note' is shown to Bas alongside the text.",
+  "_about": "Courses, and their readings from https://notes.vjbe.net/4v5bf/ in syllabus order. 'apa' is an APA 7 reference (*asterisks* mark italics). 'file' is the page-numbered transcription made by tools/transcribe.py from the PDF in Zotero (zotero_item_id); null where there is no PDF yet. 'note' is shown to Bas alongside the text.",
+  "courses": [
+    {
+      "slug": "pos-2",
+      "title": "POS II",
+      "name": "Philosophy of Science II",
+      "url": "https://notes.vjbe.net/4v5bf/"
+    }
+  ],
   "readings": [
     {
       "slug": "hempel-1962",
+      "course": "pos-2",
       "week": 1,
       "week_title": "Explanation",
       "author": "Hempel",
@@ -15,6 +24,7 @@
     },
     {
       "slug": "van-fraassen-1977",
+      "course": "pos-2",
       "week": 1,
       "week_title": "Explanation",
       "author": "van Fraassen",
@@ -27,6 +37,7 @@
     },
     {
       "slug": "woodward-2003",
+      "course": "pos-2",
       "week": 1,
       "week_title": "Explanation",
       "author": "Woodward",
@@ -39,6 +50,7 @@
     },
     {
       "slug": "fagan-2024",
+      "course": "pos-2",
       "week": 2,
       "week_title": "Explanation 2",
       "author": "Fagan",
@@ -51,6 +63,7 @@
     },
     {
       "slug": "roth-1989",
+      "course": "pos-2",
       "week": 2,
       "week_title": "Explanation 2",
       "author": "Roth",
@@ -63,6 +76,7 @@
     },
     {
       "slug": "woody-2015",
+      "course": "pos-2",
       "week": 2,
       "week_title": "Explanation 2",
       "author": "Woody",
@@ -75,6 +89,7 @@
     },
     {
       "slug": "ben-menahem-2018",
+      "course": "pos-2",
       "week": 3,
       "week_title": "Causation",
       "author": "Ben-Menahem",
@@ -87,6 +102,7 @@
     },
     {
       "slug": "pearl-2001",
+      "course": "pos-2",
       "week": 3,
       "week_title": "Causation",
       "author": "Pearl",
@@ -99,6 +115,7 @@
     },
     {
       "slug": "maziarz-2024",
+      "course": "pos-2",
       "week": 3,
       "week_title": "Causation",
       "author": "Maziarz",
@@ -111,6 +128,7 @@
     },
     {
       "slug": "van-fraassen-1980",
+      "course": "pos-2",
       "week": 4,
       "week_title": "Realism and Anti-Realism",
       "author": "van Fraassen",
@@ -123,6 +141,7 @@
     },
     {
       "slug": "ladyman-2018",
+      "course": "pos-2",
       "week": 4,
       "week_title": "Realism and Anti-Realism",
       "author": "Ladyman",
@@ -135,6 +154,7 @@
     },
     {
       "slug": "ismael-2014",
+      "course": "pos-2",
       "week": 4,
       "week_title": "Realism and Anti-Realism",
       "author": "Ismael",
@@ -148,6 +168,7 @@
     },
     {
       "slug": "ismael-2018",
+      "course": "pos-2",
       "week": 4,
       "week_title": "Realism and Anti-Realism",
       "author": "Ismael",
@@ -160,6 +181,7 @@
     },
     {
       "slug": "gayon-2004",
+      "course": "pos-2",
       "week": 5,
       "week_title": "Realism in the Life Sciences",
       "author": "Gayon",
@@ -172,6 +194,7 @@
     },
     {
       "slug": "spencer-2018",
+      "course": "pos-2",
       "week": 5,
       "week_title": "Realism in the Life Sciences",
       "author": "Spencer",
@@ -184,6 +207,7 @@
     },
     {
       "slug": "msimang-2020",
+      "course": "pos-2",
       "week": 5,
       "week_title": "Realism in the Life Sciences",
       "author": "Msimang",
@@ -196,6 +220,7 @@
     },
     {
       "slug": "goldstein-1999",
+      "course": "pos-2",
       "week": 6,
       "week_title": "Emergence and Reduction outside the Natural Sciences",
       "author": "Goldstein",
@@ -208,6 +233,7 @@
     },
     {
       "slug": "castellani-gerrits-2024a",
+      "course": "pos-2",
       "week": 6,
       "week_title": "Emergence and Reduction outside the Natural Sciences",
       "author": "Castellani & Gerrits",
@@ -220,6 +246,7 @@
     },
     {
       "slug": "castellani-gerrits-2024b",
+      "course": "pos-2",
       "week": 6,
       "week_title": "Emergence and Reduction outside the Natural Sciences",
       "author": "Castellani & Gerrits",
@@ -232,6 +259,7 @@
     },
     {
       "slug": "nagel-1970",
+      "course": "pos-2",
       "week": 7,
       "week_title": "Emergence and Reduction in the Natural Sciences",
       "author": "Nagel",
@@ -244,6 +272,7 @@
     },
     {
       "slug": "powell-dupre-2009",
+      "course": "pos-2",
       "week": 7,
       "week_title": "Emergence and Reduction in the Natural Sciences",
       "author": "Powell & Dupré",
@@ -256,6 +285,7 @@
     },
     {
       "slug": "dennett-1991",
+      "course": "pos-2",
       "week": 7,
       "week_title": "Emergence and Reduction in the Natural Sciences",
       "author": "Dennett",

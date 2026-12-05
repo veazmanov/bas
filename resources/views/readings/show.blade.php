@@ -1,0 +1,42 @@
+<x-app-layout :title="$reading->author.' ('.$reading->year.')'">
+    <p class="bas-meta mb-2"><a href="{{ route('home') }}">{{ $course['title'] ?? 'Readings' }}</a> · Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>
+    <h1 class="bas-h1">{{ $reading->author }} ({{ $reading->year }}), <em>{{ $reading->title }}</em></h1>
+    <div class="bas-ref mb-6">{!! $reading->apaHtml() !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
+
+    @include('partials.credit', ['user' => auth()->user()])
+
+    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false }" @submit="busy = true">
+        @csrf
+        @php($choices = [
+            ['part', 'Part', \App\Bas\Tutor::PARTS, 'terms', [
+                'terms' => "What the author means by their key words and distinctions.",
+                'arguments' => "What the author is doing, step by step.",
+            ]],
+            ['level', 'Level', \App\Bas\Tutor::LEVELS, 'medium', [
+                'easy' => "What the text says.",
+                'medium' => "What the author is doing and why.",
+                'hard' => "How the pieces connect, and what follows.",
+            ]],
+            ['mode', 'Answers', \App\Bas\Tutor::MODES, 'choice', [
+                'choice' => "Pick one of four answers.",
+                'free' => "Write your own; Bas assesses it against the text.",
+            ]],
+        ])
+        @foreach ($choices as [$name, $legend, $options, $default, $hints])
+            <fieldset class="bas-setup-row">
+                <legend class="bas-setup-label">{{ $legend }}</legend>
+                <div class="bas-choices">
+                    @foreach ($options as $value => $label)
+                        <label class="bas-choice">
+                            <input type="radio" name="{{ $name }}" value="{{ $value }}" @checked(old($name, $default) === $value)>
+                            <span><strong>{{ $label }}</strong><small>{{ $hints[$value] ?? '' }}</small></span>
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+        @endforeach
+
+        <p class="bas-meta mb-4">Each part is {{ \App\Bas\Tutor::QUESTIONS }} questions, and every explanation points you to the page.</p>
+        <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>
+    </form>
+</x-app-layout>

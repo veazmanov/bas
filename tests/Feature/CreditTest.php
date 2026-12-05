@@ -29,7 +29,7 @@ test('usage is priced at Opus 5.5 rates, including cache writes and reads', func
 test('a new reader runs on the server key and their spend is recorded', function () {
     $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
     $this->post(route('discussions.next', Discussion::sole()));
     $this->post(route('discussions.answer', Discussion::sole()), ['choice' => 0]);
     $this->post(route('discussions.next', Discussion::sole()));
@@ -45,7 +45,7 @@ test('a new reader runs on the server key and their spend is recorded', function
 test('when the free dollar is spent, the reader is asked for their own key', function () {
     $this->tutor->replies = array_fill(0, 5, FakeTutor::reply());
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
     $this->post(route('discussions.next', Discussion::sole()));
     $discussion = Discussion::sole();
     foreach (range(1, 3) as $i) {
@@ -61,7 +61,7 @@ test('when the free dollar is spent, the reader is asked for their own key', fun
         ->assertSessionHas('error', fn ($e) => str_contains($e, 'free credit is used up'));
     expect(count($this->tutor->requests))->toBe(4);
 
-    $this->actingAs($this->reader->fresh())->post('/readings/woody-2015/discussions', ['part' => 'terms'])->assertRedirect(route('settings'));
+    $this->actingAs($this->reader->fresh())->post('/readings/woody-2015/chats', ['part' => 'terms'])->assertRedirect(route('settings'));
     $this->actingAs($this->reader->fresh())->get('/')->assertSee('Your free use is used up');
 });
 
@@ -69,7 +69,7 @@ test('with their own key, a reader is not metered and can carry on past the free
     $this->reader->forceFill(['server_spend_usd' => 5, 'anthropic_api_key' => 'sk-ant-reader-own'])->save();
     $this->tutor->replies = [FakeTutor::reply()];
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms'])
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms'])
         ->assertRedirect(route('discussions.show', Discussion::sole()));
     $this->post(route('discussions.next', Discussion::sole()));
 
@@ -82,7 +82,7 @@ test('admins use the server key without a limit', function () {
     $admin = User::factory()->create(['email' => 'admin@example.com', 'server_spend_usd' => 40]);
     $this->tutor->replies = [FakeTutor::reply()];
 
-    $this->actingAs($admin)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->actingAs($admin)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
     $this->post(route('discussions.next', Discussion::sole()));
 
     expect($this->tutor->requests[0]['api_key'])->toBe('sk-ant-server-test-key');
@@ -92,7 +92,7 @@ test('admins use the server key without a limit', function () {
 test('if the server key itself is rejected, the reader is not told to fix it', function () {
     $this->tutor->replies = [new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.')];
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
 
     $this->postJson(route('discussions.next', Discussion::sole()))
         ->assertStatus(422)
@@ -102,6 +102,6 @@ test('if the server key itself is rejected, the reader is not told to fix it', f
 test('with no server key configured, every reader needs their own key', function () {
     config(['bas.anthropic.server_key' => null]);
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms'])->assertRedirect(route('settings'));
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms'])->assertRedirect(route('settings'));
     expect($this->tutor->requests)->toBe([]);
 });

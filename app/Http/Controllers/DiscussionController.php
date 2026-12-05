@@ -182,7 +182,7 @@ class DiscussionController extends Controller
         $discussion->turns()->delete();
         $discussion->delete();
 
-        return redirect()->route('discussions.index')->with('status', 'Discussion deleted.');
+        return redirect()->route('discussions.index')->with('status', 'Chat deleted.');
     }
 
     public function finish(Request $request, Discussion $discussion): RedirectResponse
@@ -202,7 +202,7 @@ class DiscussionController extends Controller
 
         return redirect()->route('settings')->with('error', $message ?? ($request->user()->server_spend_usd > 0
             ? 'Your free credit is used up. Add your own Anthropic API key to keep going.'
-            : 'Add your Anthropic API key to start a discussion.'));
+            : 'Add your Anthropic API key to start a chat.'));
     }
 
     private function authorizeOwner(Request $request, Discussion $discussion): void

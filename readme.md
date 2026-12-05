@@ -13,7 +13,11 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 
 ## How a discussion works
 
-- After "Start quiz" you pick a level (Easy: what the text says;
+- The homepage lists the readings by course (for now only POS II), then by
+  week (`courses` and each reading's `course` in `readings.json`). "Start
+  chat" on a reading opens its setup page (`/readings/{slug}`), where you
+  pick a part, a level and how to answer, then start the chat.
+- You pick a level (Easy: what the text says;
   Medium, the default: what the author is doing; Hard: how the pieces
   connect and what follows) and a part. The level goes to Bas in the first
   message and is described in the prompt (`Tutor::LEVELS`).
@@ -46,7 +50,8 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   (`app/Readings/CitationChecker.php`); one that can't be found is shown in
   red as "not found in text", and one found on a different page is shown
   with the corrected page.
-- Discussions are saved and listed under Discussions.
+- Chats are saved and listed under Chats (`/chats`; old `/discussions`
+  links redirect). In the code a chat is still a `Discussion`.
 - Every reader gets $1 of use on the server's key (`ANTHROPIC_API_KEY`,
   `BAS_FREE_CREDIT_USD`), metered from each response's actual token usage,
   cache writes and reads included (`app/Bas/Pricing.php`, prices in
@@ -60,7 +65,7 @@ Code: `app/Bas/Tutor.php` (prompt, schema, API call),
 
 ## The readings
 
-`resources/readings/readings.json` lists all 21 readings in syllabus order
+`resources/readings/readings.json` lists the courses, then all readings in syllabus order
 with an APA 7 reference, and points to a transcription in
 `resources/readings/texts/<slug>.txt` where there is one. Transcriptions are plain
 text split by page markers carrying the printed page number:
@@ -69,7 +74,9 @@ text split by page markers carrying the printed page number:
 === p. 685 ===
 ```
 
-Manuscripts with no printed pagination use `=== ms. p. 3 ===`.
+Manuscripts with no printed pagination use `=== ms. p. 3 ===`. A reading
+replaced by a newer version is kept with `"hidden": true`: it is no longer
+listed, but old chats of it still open.
 
 They were made once from the PDFs in Zotero by `tools/transcribe.py`:
 scans are OCR'd with Tesseract at 300 dpi (two-page spreads are split at

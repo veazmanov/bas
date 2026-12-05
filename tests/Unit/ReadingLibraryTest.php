@@ -6,7 +6,7 @@ it('leaves hidden readings out of the list but still finds them', function () {
     $dir = sys_get_temp_dir().'/bas-library-'.uniqid();
     mkdir($dir);
     $entry = fn (string $slug, array $extra = []) => [
-        'slug' => $slug, 'week' => 4, 'week_title' => 'Realism', 'author' => 'Ismael',
+        'slug' => $slug, 'course' => 'pos-2', 'week' => 4, 'week_title' => 'Realism', 'author' => 'Ismael',
         'title' => $slug, 'year' => '2018', 'apa' => 'Ismael.', 'file' => null, ...$extra,
     ];
     file_put_contents($dir.'/readings.json', json_encode(['readings' => [
