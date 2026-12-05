@@ -1,0 +1,28 @@
+<x-app-layout title="About">
+    <h1 class="bas-h1">How Ibid works</h1>
+    <p class="bas-lede">Ibid, the HPS bot, is a reading partner for the required readings of History and Philosophy of Science courses. It helps you check that you understood a text, and it always sends you back to the page.</p>
+
+    <div class="bas-prose bas-about">
+        <h2 class="bas-h2">What it knows</h2>
+        <p>Ibid holds the context it needs: a plain-text transcription of each required reading, page by page, with the page numbers as printed in the source. When you chat about a reading, the whole transcription goes to the model together with your conversation so far, so it answers from the text in front of it rather than from memory.</p>
+        <p>The model is built on <a href="https://www.anthropic.com/claude">Claude</a>, made by Anthropic. Ibid tells it to stick to the reading and to back everything it says with quotations from it.</p>
+
+        <h2 class="bas-h2">Ways to chat</h2>
+        <ul>
+            <li><strong>Terms</strong>: {{ \App\Bas\Tutor::QUESTIONS }} questions on what the author means by their key words and distinctions.</li>
+            <li><strong>Arguments</strong>: {{ \App\Bas\Tutor::QUESTIONS }} questions that walk through what the author is doing, step by step.</li>
+            <li>For both, pick a <strong>level</strong> (Easy: what the text says; Medium: what the author is doing; Hard: how the pieces connect) and how to answer: <strong>multiple choice</strong>, or a <strong>free answer</strong> in your own words that Ibid assesses as right, partly right or not quite. At the end you get a score and the pages worth rereading.</li>
+            <li><strong>Free discussion</strong>: you ask the questions and Ibid answers from the text alone. When the text doesn't settle a question, it says so.</li>
+        </ul>
+
+        <h2 class="bas-h2">Everything is quoted and checked</h2>
+        <p>Every explanation comes with block quotations from the reading, with the key words highlighted. Before you see a quotation, Ibid checks it word for word against the transcription. If it is on a different page than claimed, the page is corrected; if it can't be found at all, it is marked in red as "not found in text".</p>
+        <p>Ibid can still be wrong, and transcriptions of scanned books can contain small errors. Treat it as a study partner, not an authority, and read the page.</p>
+
+        <h2 class="bas-h2">What it costs</h2>
+        <p>Everyone gets ${{ number_format(config('bas.anthropic.free_credit_usd'), 2) }} of free use. After that, add your own Anthropic API key in Settings, and your chats are billed to your own Anthropic account. Your key is stored encrypted and only used for your own chats. Your chats are saved so you can come back to them; you can delete any of them.</p>
+
+        <h2 class="bas-h2">Open source</h2>
+        <p>Ibid was built with <a href="https://claude.com/claude-code">Claude Code</a>. The code is open source at <a href="https://github.com/veazmanov/ibid">github.com/veazmanov/ibid</a>. The transcriptions are not, since the readings are copyrighted. Comments or questions: <a href="mailto:victor@azmanov.net">victor@azmanov.net</a>.</p>
+    </div>
+</x-app-layout>

@@ -5,6 +5,8 @@ use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
+Route::view('/about', 'pages.about')->name('about');
+
 Route::middleware('auth')->group(function () {
     Route::get('/', [ReadingController::class, 'index'])->name('home');
 

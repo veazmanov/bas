@@ -442,3 +442,9 @@ test('the setup page offers a free discussion', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
         ->assertSee('Free discussion')->assertSee('value="discussion"', false);
 });
+
+test('the about page explains how Ibid works, to readers and to visitors who are not logged in', function () {
+    $this->get(route('about'))->assertOk()->assertSee('How Ibid works')->assertSee('transcription')->assertSee('Claude')->assertSee('Log in');
+    $this->actingAs($this->user)->get(route('about'))->assertOk()->assertSee('Free discussion')->assertSee('Log out');
+    $this->get(route('settings'))->assertSee('Coming soon: more models');
+});

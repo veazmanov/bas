@@ -56,6 +56,7 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   (`app/Readings/CitationChecker.php`); one that can't be found is shown in
   red as "not found in text", and one found on a different page is shown
   with the corrected page.
+- /about explains how Ibid works (public, linked from the menu and the login page); Settings shows the model and "Coming soon: more models".
 - Chats are saved and listed under Chats (`/chats`; old `/discussions`
   links redirect). In the code a chat is still a `Discussion`.
 - Every reader gets $1 of use on the server's key (`ANTHROPIC_API_KEY`,

@@ -19,15 +19,21 @@
 <body>
     <header class="bas-header">
         <div class="bas-wrap flex items-center justify-between h-14">
-            <a href="{{ route('home') }}" class="font-semibold" style="color: var(--ink); text-decoration: none;">Ibid <span class="bas-meta" style="font-weight: 400;">the HPS bot</span></a>
+            <a href="{{ auth()->check() ? route('home') : route('login') }}" class="font-semibold" style="color: var(--ink); text-decoration: none;">Ibid <span class="bas-meta" style="font-weight: 400;">the HPS bot</span></a>
             <nav class="flex items-center gap-5 text-sm">
+                @auth
                 <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Courses</a>
                 <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>
                 <a href="{{ route('settings') }}" class="bas-nav {{ request()->routeIs('settings*') ? 'is-active' : '' }}">Settings</a>
+                <a href="{{ route('about') }}" class="bas-nav {{ request()->routeIs('about') ? 'is-active' : '' }}">About</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="bas-nav">Log out</button>
                 </form>
+                @else
+                <a href="{{ route('about') }}" class="bas-nav is-active">About</a>
+                <a href="{{ route('login') }}" class="bas-nav">Log in</a>
+                @endauth
             </nav>
         </div>
     </header>

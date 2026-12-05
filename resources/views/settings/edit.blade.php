@@ -4,6 +4,8 @@
         Ibid runs on Claude. Every reader gets some free use to try it out; after that, add your own Anthropic API key and chats are billed to your own Anthropic account.
     </p>
 
+    <p class="bas-meta mb-4">Model: Claude (<code>{{ config('bas.anthropic.model') }}</code>). Coming soon: more models.</p>
+
     @include('partials.credit', ['user' => $user])
 
     @if (session('status'))
