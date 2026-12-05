@@ -19,3 +19,13 @@ it('leaves hidden readings out of the list but still finds them', function () {
     expect($library->byWeek()[4]->keys()->all())->toBe(['ismael-2018'])
         ->and($library->find('ismael-2014')?->hidden)->toBeTrue();
 });
+
+it('cites a greeting quote in APA style, secondary sources included, with ellipses where it is cut', function () {
+    $reading = new App\Readings\Reading('hempel-1962', 1, 'Explanation', 'Hempel', 'Two Basic Types', '1962/1998', 'Hempel.', null, null);
+
+    $quote = new App\Readings\Quote($reading, 'p. 692', 'what a pity about that whole month', 'Freud');
+    expect($quote->citation())->toBe('(Freud, as cited in Hempel, 1962/1998, p. 692)')
+        ->and($quote->display())->toBe('…what a pity about that whole month…');
+
+    expect((new App\Readings\Quote($reading, 'p. 686', 'A whole sentence.'))->citation())->toBe('(Hempel, 1962/1998, p. 686)');
+});

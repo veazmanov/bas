@@ -654,6 +654,13 @@
     border-left-color: var(--error-red);
 }
 
+/* Greeting quote on the home page */
+.bas-greeting { margin: 4px 0 32px; padding: 4px 0 4px 18px; border-left: 3px solid var(--highlight-line); }
+.bas-greeting blockquote { font-family: "Source Serif 4", Georgia, serif; font-size: 20px; line-height: 1.45; color: var(--ink); }
+.bas-greeting figcaption { margin-top: 8px; font-size: 13px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 2px; }
+.bas-greeting-cite { color: var(--ink); }
+.bas-greeting-ref { font-family: "Source Serif 4", Georgia, serif; }
+
 /* Breadcrumb */
 .bas-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--ink-soft); margin-bottom: 10px; }
 .bas-crumbs a { color: var(--ink-soft); }

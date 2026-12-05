@@ -64,6 +64,11 @@ test('the home page lists the courses; a course page lists its readings by week,
         ->assertSee('No transcription yet');
 
     $this->get(route('courses.show', 'nope'))->assertNotFound();
+
+    // The greeting: a quote from a reading with a transcription, with its citation.
+    $this->get('/')->assertSee('Placeholder text for page 686')->assertSee('(Hempel, 1962/1998, p. 686)')
+        ->assertDontSee('No transcription, so never shown');
+    $this->artisan('ibid:check-quotes')->assertSuccessful();
     $this->get(route('readings.show', 'hempel-1962'))->assertSee(route('courses.show', 'pos-2'));
 });
 

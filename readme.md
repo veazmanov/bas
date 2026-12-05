@@ -107,6 +107,11 @@ reading shows "No transcription yet". To use Ibid with your own readings,
 edit `readings.json` and put your own page-marked transcriptions in that
 folder.
 
+The texts repository also holds `quotes.json`: short, witty lines from the
+readings, one of which greets you on the home page with an APA in-text
+citation. Check them word for word against the transcriptions with
+`php artisan ibid:check-quotes` after adding any.
+
 The tests use small placeholder texts in `tests/Fixtures/texts/`.
 
 ## Local setup

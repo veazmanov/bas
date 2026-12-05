@@ -58,6 +58,32 @@ class ReadingLibrary
             ->filter(fn (array $c) => $c['weeks']->isNotEmpty());
     }
 
+    /**
+     * Greeting quotes from quotes.json in the texts folder (private, like
+     * the texts). Quotes from readings that are unknown or have no text
+     * are left out.
+     *
+     * @return Collection<int, Quote>
+     */
+    public function quotes(): Collection
+    {
+        $file = $this->textsPath.'/quotes.json';
+        if (! is_file($file)) {
+            return collect();
+        }
+
+        return collect(json_decode(file_get_contents($file), true)['quotes'] ?? [])
+            ->map(function (array $q) {
+                $reading = $this->find($q['reading']);
+
+                return $reading?->isAvailable()
+                    ? new Quote($reading, $q['page'], $q['quote'], $q['source'] ?? null)
+                    : null;
+            })
+            ->filter()
+            ->values();
+    }
+
     public function find(string $slug): ?Reading
     {
         return $this->all()->get($slug);
