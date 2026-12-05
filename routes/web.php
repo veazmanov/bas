@@ -17,6 +17,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/discussions', [DiscussionController::class, 'index'])->name('discussions.index');
     Route::get('/discussions/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
+    Route::get('/discussions/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::post('/discussions/{discussion}/answers', [DiscussionController::class, 'answer'])
         ->name('discussions.answer');
     Route::post('/discussions/{discussion}/next', [DiscussionController::class, 'next'])

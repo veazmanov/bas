@@ -16,6 +16,11 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 - Each reading has two parts, each its own discussion of five questions
   (`Tutor::QUESTIONS`): **Terms** (what the author means by their key terms
   and distinctions) and **Arguments** (the argumentative moves, in order).
+- Starting a part opens the chat at once; the page then asks for each
+  question in the background (`POST /discussions/{id}/next`, guarded by a
+  cache lock so a reload or second tab never asks twice). Right after an
+  answer, the next question is already being written while you read the
+  explanation, at the cost of one unused question if you stop early.
 - Each question has four answers, one right. One API call writes the
   question, the answers and, for every answer, the feedback shown when it
   is picked, with page citations. Clicking an answer costs nothing; the

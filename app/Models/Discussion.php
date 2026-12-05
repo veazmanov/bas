@@ -49,6 +49,12 @@ class Discussion extends Model
     }
 
     /** The question waiting for an answer, if the last turn is Bas's. */
+    /** Waiting for Bas to write the next question (shown as a typing indicator). */
+    public function awaitingQuestion(): bool
+    {
+        return ! $this->isFinished() && $this->openQuestion() === null && $this->questionCount() < Tutor::QUESTIONS;
+    }
+
     public function openQuestion(): ?Turn
     {
         $last = $this->turns->last();

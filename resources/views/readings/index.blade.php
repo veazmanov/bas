@@ -42,7 +42,6 @@
                                             <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">{{ $label }}</button>
                                         </form>
                                     @endforeach
-                                    @include('partials.thinking', ['pages' => array_keys($reading->pages()), 'first' => true])
                                     <span class="bas-meta" x-show="!busy">{{ $reading->pageRange() }}</span>
                                 </div>
                             @else

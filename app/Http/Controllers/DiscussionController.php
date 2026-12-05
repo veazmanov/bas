@@ -7,8 +7,10 @@ use App\Bas\Tutor;
 use App\Models\Discussion;
 use App\Models\Turn;
 use App\Readings\ReadingLibrary;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -22,8 +24,11 @@ class DiscussionController extends Controller
         ]);
     }
 
-    /** Start a part (terms or arguments) on a reading: Bas asks question 1. */
-    public function store(Request $request, string $slug, ReadingLibrary $library, Tutor $tutor): RedirectResponse
+    /**
+     * Start a part (terms or arguments) on a reading. No API call here: the
+     * chat opens at once and the page asks for question 1 in the background.
+     */
+    public function store(Request $request, string $slug, ReadingLibrary $library): RedirectResponse
     {
         $reading = $library->find($slug);
         abort_if($reading === null || ! $reading->isAvailable(), 404);
@@ -34,22 +39,7 @@ class DiscussionController extends Controller
             return $this->needsKey($request);
         }
 
-        set_time_limit(300);
-
         $discussion = $request->user()->discussions()->create(['reading_slug' => $slug, 'part' => $part]);
-
-        try {
-            $tutor->nextQuestion($discussion);
-        } catch (MissingApiKey $e) {
-            $discussion->delete();
-
-            return $this->needsKey($request, $e->getMessage());
-        } catch (Throwable $e) {
-            report($e);
-            $discussion->delete();
-
-            return back()->with('error', $this->message($e));
-        }
 
         return redirect()->route('discussions.show', $discussion);
     }
@@ -64,8 +54,16 @@ class DiscussionController extends Controller
         ]);
     }
 
+    /** The chat as HTML, for the page to swap in (used while another request is writing). */
+    public function chat(Request $request, Discussion $discussion): JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+
+        return $this->chatResponse($discussion);
+    }
+
     /** Record a click on one of the set answers. No API call: the feedback was written with the question. */
-    public function answer(Request $request, Discussion $discussion): RedirectResponse
+    public function answer(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
     {
         $this->authorizeOwner($request, $discussion);
         $discussion->load('turns');
@@ -88,29 +86,69 @@ class DiscussionController extends Controller
             $discussion->forceFill(['finished_at' => now()])->save();
         }
 
+        if ($request->expectsJson()) {
+            return $this->chatResponse($discussion);
+        }
+
         return redirect()->to(route('discussions.show', $discussion).'#q'.$discussion->questionCount());
     }
 
-    /** Bas asks the next question. */
-    public function next(Request $request, Discussion $discussion, Tutor $tutor): RedirectResponse
+    /**
+     * Bas writes the next question. The page calls this as soon as no
+     * question is open (on arrival, and right after an answer, so the next
+     * question is written while the student reads the explanation).
+     */
+    public function next(Request $request, Discussion $discussion, Tutor $tutor): RedirectResponse|JsonResponse
     {
         $this->authorizeOwner($request, $discussion);
         $discussion->load('turns');
-        abort_if($discussion->isFinished() || $discussion->openQuestion() !== null, 409);
+
+        // A reload or second tab while Bas is writing: let the first request finish.
+        $lock = Cache::lock("discussion:{$discussion->id}:next", 300);
+        if (! $discussion->awaitingQuestion() || ! $lock->get()) {
+            return $request->expectsJson()
+                ? $this->chatResponse($discussion, status: 409)
+                : abort(409);
+        }
 
         set_time_limit(300);
 
         try {
             $tutor->nextQuestion($discussion);
         } catch (MissingApiKey $e) {
-            return back()->with('error', $e->getMessage());
+            return $this->failed($request, $e->getMessage(), settings: true);
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', $this->message($e));
+            return $this->failed($request, $this->message($e));
+        } finally {
+            $lock->release();
+        }
+
+        if ($request->expectsJson()) {
+            return $this->chatResponse($discussion);
         }
 
         return redirect()->to(route('discussions.show', $discussion).'#q'.$discussion->fresh()->questionCount());
+    }
+
+    private function failed(Request $request, string $message, bool $settings = false): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['error' => $message, 'settings' => $settings], 422);
+        }
+
+        return back()->with('error', $message);
+    }
+
+    private function chatResponse(Discussion $discussion, int $status = 200): JsonResponse
+    {
+        $discussion->load('turns');
+
+        return response()->json([
+            'html' => view('discussions.chat', ['discussion' => $discussion])->render(),
+            'pending' => $discussion->awaitingQuestion(),
+        ], $status);
     }
 
     /**

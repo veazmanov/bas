@@ -11,32 +11,29 @@ Alpine.data('basThinking', (pages, first) => ({
     init() {
         const page = () => pages.length ? pages[Math.floor(Math.random() * pages.length)] : 'the text';
         const steps = [
-            ...(first ? ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`] : ['Thinking about your answer…']),
+            ...(first ? ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`] : ['Thinking about what to ask next…']),
             () => `Rereading ${page()}…`,
-            'Choosing what to ask next…',
             () => `Hunting for the exact words on ${page()}…`,
-            'Making the wrong answers tempting…',
             () => `Checking a quotation against ${page()}…`,
             'Explaining why each answer is right or wrong…',
             'Almost there…',
         ];
         let i = 0;
         const show = () => {
-            const step = steps[Math.min(i, steps.length - 1)];
+            const step = steps[Math.min(i++, steps.length - 1)];
             this.line = typeof step === 'function' ? step() : step;
-            i++;
         };
         show();
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.$watch('busy', (busy) => {
-            if (!busy || this.timer) return;
-            this.timer = setInterval(() => {
-                if (i >= steps.length) return; // stay on "Almost there…"
-                if (reduced) return show();
-                this.fading = true;
-                setTimeout(() => { show(); this.fading = false; }, 300);
-            }, 2600);
-        });
+        this.timer = setInterval(() => {
+            if (i >= steps.length) return; // stay on "Almost there…"
+            if (reduced) return show();
+            this.fading = true;
+            setTimeout(() => { show(); this.fading = false; }, 300);
+        }, 2600);
+    },
+    destroy() {
+        clearInterval(this.timer);
     },
 }));
 
@@ -44,7 +41,7 @@ Alpine.start();
 
 // Bas writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.
 // Only text Bas wrote is rendered (.bas-math), so dollar amounts elsewhere stay as they are.
-document.querySelectorAll('.bas-math').forEach((el) => renderMathInElement(el, {
+const renderMath = (root = document) => root.querySelectorAll('.bas-math').forEach((el) => renderMathInElement(el, {
     delimiters: [
         { left: '$$', right: '$$', display: true },
         { left: '$', right: '$', display: false },
@@ -52,6 +49,7 @@ document.querySelectorAll('.bas-math').forEach((el) => renderMathInElement(el, {
     ],
     throwOnError: false,
 }));
+renderMath();
 
 // Light/dark toggle: the choice is remembered; until then the system setting applies.
 document.querySelectorAll('[data-theme-toggle]').forEach((button) => button.addEventListener('click', () => {
@@ -62,3 +60,96 @@ document.querySelectorAll('[data-theme-toggle]').forEach((button) => button.addE
     root.dataset.theme = dark ? 'light' : 'dark';
     try { localStorage.setItem('bas-theme', root.dataset.theme); } catch (e) {}
 }));
+
+// The discussion page: answers are sent without a reload, and whenever no
+// question is open Bas writes the next one in the background (on arrival,
+// and right after an answer, while the explanation is being read).
+const discussion = document.querySelector('[data-bas-discussion]');
+if (discussion) {
+    const token = document.querySelector('meta[name="csrf-token"]').content;
+    const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' };
+    const chat = () => discussion.querySelector('#bas-chat');
+
+    const nearBottom = () => window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
+
+    const swap = (html, follow) => {
+        const stick = follow ?? nearBottom();
+        const before = chat().querySelectorAll('.bas-msg').length;
+        chat().outerHTML = html;
+        renderMath(chat());
+        const msgs = chat().querySelectorAll('.bas-msg');
+        msgs.forEach((m, i) => i >= before && m.classList.add('is-new'));
+        const added = msgs[before];
+        if (stick && added) added.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    const showError = (message, settings) => {
+        const typing = chat().querySelector('#bas-typing');
+        const box = document.createElement('div');
+        box.className = 'bas-msg is-bas';
+        box.innerHTML = '<div class="bas-bubble bas-feedback is-wrong"><div class="bas-prose"></div><div class="mt-3 flex gap-3"></div></div>';
+        box.querySelector('.bas-prose').textContent = message;
+        const actions = box.querySelector('.flex');
+        if (settings) {
+            const link = document.createElement('a');
+            link.href = discussion.dataset.settingsUrl;
+            link.className = 'rp-btn rp-btn-solid';
+            link.textContent = 'Go to Settings';
+            actions.append(link);
+        } else {
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'rp-btn rp-btn-solid';
+            retry.textContent = 'Try again';
+            retry.addEventListener('click', () => { box.remove(); typing?.removeAttribute('hidden'); ask(); });
+            actions.append(retry);
+        }
+        typing?.setAttribute('hidden', '');
+        (typing ?? chat().lastElementChild).after(box);
+    };
+
+    let asking = false;
+    const ask = async () => {
+        if (asking || chat().dataset.pending !== '1') return;
+        asking = true;
+        try {
+            const res = await fetch(discussion.dataset.nextUrl, { method: 'POST', headers });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 409) {
+                // Someone (a reload, another tab) is already writing it: wait and look again.
+                asking = false;
+                return setTimeout(poll, 3000);
+            }
+            if (!res.ok) return showError(data.error ?? 'Bas could not be reached just now. Please try again.', data.settings);
+            swap(data.html);
+        } catch (e) {
+            showError('The connection dropped. Please try again.');
+        } finally {
+            asking = false;
+        }
+    };
+
+    const poll = async () => {
+        const res = await fetch(discussion.dataset.chatUrl, { headers }).catch(() => null);
+        const data = res && await res.json().catch(() => null);
+        if (!data) return setTimeout(poll, 5000);
+        if (data.pending) {
+            ask();
+        } else {
+            swap(data.html);
+        }
+    };
+
+    discussion.addEventListener('submit', async (event) => {
+        const form = event.target.closest('form[data-bas-async]');
+        if (!form) return;
+        event.preventDefault();
+        const res = await fetch(form.action, { method: 'POST', headers, body: new FormData(form) }).catch(() => null);
+        const data = res && await res.json().catch(() => null);
+        if (!data?.html) return form.submit();
+        swap(data.html, true);
+        ask();
+    });
+
+    ask();
+}

@@ -30,6 +30,7 @@ test('a new reader runs on the server key and their spend is recorded', function
     $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
 
     $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->post(route('discussions.next', Discussion::sole()));
     $this->post(route('discussions.answer', Discussion::sole()), ['choice' => 0]);
     $this->post(route('discussions.next', Discussion::sole()));
 
@@ -45,6 +46,7 @@ test('when the free dollar is spent, the reader is asked for their own key', fun
     $this->tutor->replies = array_fill(0, 5, FakeTutor::reply());
 
     $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->post(route('discussions.next', Discussion::sole()));
     $discussion = Discussion::sole();
     foreach (range(1, 3) as $i) {
         $this->post(route('discussions.answer', $discussion), ['choice' => 0]);
@@ -69,6 +71,7 @@ test('with their own key, a reader is not metered and can carry on past the free
 
     $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms'])
         ->assertRedirect(route('discussions.show', Discussion::sole()));
+    $this->post(route('discussions.next', Discussion::sole()));
 
     expect($this->tutor->requests[0]['api_key'])->toBe('sk-ant-reader-own');
     expect($this->reader->fresh()->server_spend_usd)->toEqual(5.0);
@@ -80,6 +83,7 @@ test('admins use the server key without a limit', function () {
     $this->tutor->replies = [FakeTutor::reply()];
 
     $this->actingAs($admin)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $this->post(route('discussions.next', Discussion::sole()));
 
     expect($this->tutor->requests[0]['api_key'])->toBe('sk-ant-server-test-key');
     expect($admin->fresh()->freeCreditLeft())->toBeNull();
@@ -88,9 +92,11 @@ test('admins use the server key without a limit', function () {
 test('if the server key itself is rejected, the reader is not told to fix it', function () {
     $this->tutor->replies = [new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.')];
 
-    $this->actingAs($this->reader)->from('/')->post('/readings/hempel-1962/discussions', ['part' => 'terms'])
-        ->assertRedirect('/')
-        ->assertSessionHas('error', 'Bas could not be reached just now. Please try again later.');
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+
+    $this->postJson(route('discussions.next', Discussion::sole()))
+        ->assertStatus(422)
+        ->assertJson(['error' => 'Bas could not be reached just now. Please try again later.', 'settings' => false]);
 });
 
 test('with no server key configured, every reader needs their own key', function () {

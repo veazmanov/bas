@@ -1,0 +1,99 @@
+{{-- The conversation, rendered on page load and re-rendered by the page after each answer or question. --}}
+@php($turns = $discussion->turns->values())
+@php($n = 0)
+@php($pages = array_keys($discussion->reading()?->pages() ?? []))
+
+<div class="bas-chat" id="bas-chat" data-pending="{{ $discussion->awaitingQuestion() ? '1' : '0' }}">
+    @foreach ($turns as $i => $turn)
+        @continue($turn->role !== \App\Models\Turn::BAS)
+        @php($n++)
+        @php($answer = $turns[$i + 1] ?? null)
+
+        {{-- Bas asks --}}
+        <div class="bas-msg is-bas" id="q{{ $n }}">
+            <div class="bas-bubble">
+                <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
+                <div class="bas-prose bas-math">{{ $turn->question }}</div>
+            </div>
+        </div>
+
+        @if (empty($turn->options))
+            {{-- Asked by the earlier free-text version of Bas: no set answers to show. --}}
+            @if ($answer?->body)
+                <div class="bas-msg is-me"><div class="bas-bubble">{{ $answer->body }}</div></div>
+            @endif
+            <p class="bas-meta">This question is from an earlier version of Bas and can't be answered here. Start a new part from the readings page.</p>
+        @elseif ($answer === null && ! $discussion->isFinished())
+            {{-- Unanswered: the answers are quick replies. --}}
+            <div class="bas-replies" x-data="{ busy: false }">
+                @foreach ($turn->options as $k => $option)
+                    <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async @submit="busy = true">
+                        @csrf
+                        <input type="hidden" name="choice" value="{{ $k }}">
+                        <button type="submit" class="bas-option" x-bind:disabled="busy">
+                            <span class="bas-letter">{{ chr(65 + $k) }}</span>
+                            <span class="bas-math">{{ $option['text'] }}</span>
+                        </button>
+                    </form>
+                @endforeach
+            </div>
+        @elseif ($answer !== null)
+            @php($chosen = $turn->options[$answer->choice] ?? null)
+
+            {{-- The student's pick --}}
+            <div class="bas-msg is-me">
+                <div class="bas-bubble"><span class="bas-letter">{{ chr(65 + $answer->choice) }}</span> <span class="bas-math">{{ $chosen['text'] ?? $answer->body }}</span></div>
+            </div>
+
+            {{-- Bas explains --}}
+            @php($right = collect($turn->options)->search(fn ($o) => $o['correct']))
+            <div class="bas-msg is-bas">
+                <div class="bas-bubble bas-feedback {{ $answer->correct ? 'is-correct' : 'is-wrong' }}">
+                    <div class="bas-who">{{ $answer->correct ? 'Right' : 'Not quite' }}</div>
+                    <div class="bas-prose bas-math">{{ $chosen['feedback'] ?? '' }}</div>
+                    @include('discussions.citations', ['citations' => $chosen['citations'] ?? []])
+
+                    @if (! $answer->correct && $right !== false)
+                        <div class="bas-who mt-4">The right answer: {{ chr(65 + $right) }}</div>
+                        <div class="bas-prose bas-math"><em>{{ $turn->options[$right]['text'] }}</em></div>
+                        <div class="bas-prose bas-math mt-2">{{ $turn->options[$right]['feedback'] }}</div>
+                        @include('discussions.citations', ['citations' => $turn->options[$right]['citations']])
+                    @endif
+                </div>
+            </div>
+        @endif
+    @endforeach
+
+    @if ($discussion->awaitingQuestion())
+        {{-- Bas is typing: the page asks for the next question and swaps it in. --}}
+        <div class="bas-msg is-bas" id="bas-typing">
+            <div class="bas-bubble bas-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+            @include('partials.thinking', ['pages' => $pages, 'first' => $n === 0])
+        </div>
+    @endif
+
+    @if ($discussion->isFinished())
+        @php($answered = $turns->where('role', \App\Models\Turn::STUDENT)->count())
+        <div class="bas-msg is-bas" id="bas-end">
+            <div class="bas-bubble">
+                <div class="bas-prose">
+                    That's the end of this part. You got <strong>{{ $discussion->score() }} of {{ $answered }}</strong> right.
+                    @if ($pages = $discussion->pagesToReread())
+                        Worth rereading: {{ implode(', ', $pages) }}.
+                    @endif
+                </div>
+                <div class="mt-4 flex flex-wrap gap-3" x-data="{ busy: false }">
+                    @foreach (\App\Bas\Tutor::PARTS as $part => $label)
+                        <form method="POST" action="{{ route('discussions.store', $discussion->reading_slug) }}" @submit="busy = true">
+                            @csrf
+                            <input type="hidden" name="part" value="{{ $part }}">
+                            <button type="submit" class="rp-btn {{ $part === $discussion->part ? '' : 'rp-btn-solid' }}" x-bind:disabled="busy">
+                                {{ $part === $discussion->part ? 'New questions on '.strtolower($label) : 'Go on to '.strtolower($label) }}
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
+</div>

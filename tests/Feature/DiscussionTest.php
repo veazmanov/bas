@@ -6,6 +6,7 @@ use App\Models\Discussion;
 use App\Models\Turn;
 use App\Models\User;
 use App\Readings\CitationChecker;
+use Illuminate\Support\Facades\Cache;
 use Tests\Support\FakeTutor;
 
 beforeEach(function () {
@@ -14,9 +15,13 @@ beforeEach(function () {
     $this->app->instance(Tutor::class, $this->tutor);
 });
 
+/** Start a part and have Bas write question 1, as the page does. */
 function start(string $slug = 'hempel-1962', string $part = 'terms')
 {
-    return test()->post("/readings/{$slug}/discussions", ['part' => $part]);
+    $response = test()->post("/readings/{$slug}/discussions", ['part' => $part]);
+    $discussion = Discussion::latest('id')->first();
+
+    return $discussion ? test()->post(route('discussions.next', $discussion)) : $response;
 }
 
 test('the home page lists the readings by week, each with a Start quiz button that offers Terms and Arguments', function () {
@@ -29,13 +34,20 @@ test('the home page lists the readings by week, each with a Start quiz button th
         ->assertSee('No transcription yet');
 });
 
-test('starting a part stores Bas\'s first question and sends the whole text and the part', function () {
+test('starting a part opens the chat at once; the page then has Bas write question 1 with the whole text', function () {
     $this->tutor->replies = [FakeTutor::reply('What does Hempel mean by "explanans"?')];
 
     $response = $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'arguments']);
 
     $discussion = Discussion::sole();
     $response->assertRedirect(route('discussions.show', $discussion));
+    expect($this->tutor->requests)->toBe([]);
+    $this->get(route('discussions.show', $discussion))->assertSee('data-pending="1"', false)->assertSee('bas-typing');
+
+    $this->postJson(route('discussions.next', $discussion))
+        ->assertOk()
+        ->assertJson(['pending' => false])
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'What does Hempel mean by &quot;explanans&quot;?'));
     expect($discussion->part)->toBe('arguments');
     expect($discussion->turns()->sole()->options)->toHaveCount(4);
 
@@ -136,9 +148,10 @@ test('a malformed question from Bas is not saved', function () {
     $bad['options'][0]['correct'] = true; // two right answers
     $this->tutor->replies = [$bad];
 
-    $this->actingAs($this->user)->from('/');
-    start()->assertRedirect('/')->assertSessionHas('error');
-    expect(Discussion::count())->toBe(0);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+
+    $this->postJson(route('discussions.next', Discussion::sole()))->assertStatus(422)->assertJsonStructure(['error']);
+    expect(Turn::count())->toBe(0);
 });
 
 test('if Bas fails on the next question, the discussion stays as it was', function () {
@@ -255,4 +268,30 @@ test('a discussion can be deleted by its owner, without giving back free credit'
     expect(Discussion::count())->toBe(0);
     expect(Turn::count())->toBe(0);
     expect($this->user->fresh()->server_spend_usd)->toEqual(0.25);
+});
+
+test('answering from the page returns the updated chat, waiting on the next question', function () {
+    $this->tutor->replies = [FakeTutor::reply(correct: 1)];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+
+    $this->postJson(route('discussions.answer', $discussion), ['choice' => 1])
+        ->assertOk()
+        ->assertJson(['pending' => true])
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Right') && str_contains($html, 'bas-typing'));
+});
+
+test('while Bas is already writing, a second request waits instead of asking twice', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    $discussion = Discussion::sole();
+
+    $lock = Cache::lock("discussion:{$discussion->id}:next", 300);
+    $lock->get();
+    $this->postJson(route('discussions.next', $discussion))->assertStatus(409)->assertJson(['pending' => true]);
+    expect($this->tutor->requests)->toBe([]);
+    $lock->release();
+
+    $this->getJson(route('discussions.chat', $discussion))->assertOk()->assertJson(['pending' => true]);
 });
