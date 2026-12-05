@@ -65,6 +65,10 @@ class CitationChecker
 
     public static function normalize(string $text): string
     {
+        // Undo TeX markup in case a quotation carries any: "$X_{i}$" matches "Xi".
+        $text = preg_replace('/\\\\[()\[\]]|\$/', '', $text);
+        $text = preg_replace('/\\\\[a-zA-Z]+\s*/', '', $text);
+        $text = preg_replace('/[_^]\{([^}]*)\}|[_^]/', '$1', $text);
         $text = mb_strtolower($text);
         $text = str_replace(["\u{2019}", "\u{2018}", '’', '‘'], "'", $text);
         $text = preg_replace('/(\w)-\s+(\w)/u', '$1$2', $text);

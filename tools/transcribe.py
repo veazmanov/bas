@@ -63,6 +63,7 @@ JUNK = [
     re.compile(r"All rights reserved\. May not be reproduced", re.I),
     re.compile(r"^Copyright ©|^\d{4}\. Princeton University Press\.$", re.I),
     re.compile(r"applicable copyright law\.?$", re.I),
+    re.compile(r"^\d{1,3}(\.\d{1,3}){3} on \w{3}, \d{1,2} \w{3} \d{4} [\d:]+ UTC$"),  # JSTOR download stamp
 ]
 
 

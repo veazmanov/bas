@@ -14,6 +14,39 @@
         --error-red: #c0392b;
         --today-badge: #eef3ee;
         --today-badge-ink: #3f6b4f;
+        --error-bg: #fbeceb;
+        color-scheme: light;
+    }
+    /* Dark mode: follows the system unless the reader picked a theme (data-theme on <html>). */
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            --paper: #1c1b19;
+            --paper-card: #242320;
+            --sidebar: #201f1d;
+            --line: #3a3834;
+            --ink-soft: #a19e96;
+            --ink: #e8e6e1;
+            --accent: #e8e6e1;
+            --error-red: #e57368;
+            --today-badge: #23332a;
+            --today-badge-ink: #9fd0ae;
+            --error-bg: #3a2220;
+            color-scheme: dark;
+        }
+    }
+    :root[data-theme="dark"] {
+        --paper: #1c1b19;
+        --paper-card: #242320;
+        --sidebar: #201f1d;
+        --line: #3a3834;
+        --ink-soft: #a19e96;
+        --ink: #e8e6e1;
+        --accent: #e8e6e1;
+        --error-red: #e57368;
+        --today-badge: #23332a;
+        --today-badge-ink: #9fd0ae;
+        --error-bg: #3a2220;
+        color-scheme: dark;
     }
     [x-cloak] {
         display: none !important;
@@ -186,6 +219,7 @@
         border-radius: 12px;
         padding: 20px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        color: var(--ink);
     }
 
     .rp-stepper {
@@ -355,7 +389,7 @@
 
     .bas-citations li.is-unverified .bas-cite-page {
         color: var(--error-red);
-        background: #fbeceb;
+        background: var(--error-bg);
     }
 
     .bas-cite-flag {
@@ -381,7 +415,7 @@
     }
 
     .bas-alert {
-        background: #fbeceb;
+        background: var(--error-bg);
         color: var(--error-red);
         border-radius: 6px;
         padding: 10px 12px;
@@ -434,7 +468,7 @@
 
     .bas-option.is-wrong {
         border-color: var(--error-red);
-        background: #fbeceb;
+        background: var(--error-bg);
         color: var(--ink);
     }
 
@@ -469,4 +503,27 @@
         border-radius: 4px;
         margin-right: 6px;
     }
+}
+
+@layer components {
+    .bas-theme-toggle {
+        background: none;
+        border: 0;
+        padding: 4px;
+        color: var(--ink-soft);
+        cursor: pointer;
+        font: inherit;
+    }
+    .bas-theme-toggle:hover {
+        color: var(--ink);
+    }
+}
+
+/* The toggle offers whichever theme is not showing. */
+.bas-theme-icon-light { display: none; }
+:root[data-theme="dark"] .bas-theme-icon-light { display: inline; }
+:root[data-theme="dark"] .bas-theme-icon-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bas-theme-icon-light { display: inline; }
+    :root:not([data-theme="light"]) .bas-theme-icon-dark { display: none; }
 }

@@ -266,6 +266,9 @@ class Tutor
         - For every answer write the feedback the student sees if they pick it: for the right answer, why it is right; for a wrong one, what is wrong with it and what the text says instead. Two to four sentences, plain prose, direct, no praise.
         - Everything you say about the text must be backed by the text: cite the page inline as (p. 687) and give a short verbatim quotation from that page in the answer's `citations`. The right answer must have at least one quotation; so must every wrong answer whose feedback says what the text says. Copy quotations exactly as they appear in the transcription, including its spelling; never paraphrase inside a quotation, never quote from memory, never cite a page you have not checked. If you cannot support a claim from the text, don't make it.
         - Use the page labels exactly as given in the <page label="..."> tags. The transcription is OCR'd and may contain small errors (stray characters, broken words); read through them, but don't correct them inside quotations.
+
+        Mathematics
+        - Mathematical notation in the transcription is written in TeX: \$...\$ inline and \$\$...\$\$ for a displayed formula, e.g. \$X_i\$ or \$P(y \mid do(x))\$. Quote it exactly as it stands, delimiters included. When your own question, answers or feedback mention a variable, symbol or formula, write it the same way, in TeX between \$ signs; the page renders it. Don't use \$ for anything else.
         PROMPT;
     }
 }

@@ -42,3 +42,11 @@ test('an invented or tiny quotation is not verified', function () {
     expect((new CitationChecker)->check($r, 'p. 10', 'Invented words about causation')['verified'])->toBeFalse();
     expect((new CitationChecker)->check($r, 'p. 10', 'text')['verified'])->toBeFalse();
 });
+
+test('quotations with TeX maths match the TeX in the transcription, or the same maths written plainly', function () {
+    $r = reading(['p. 26' => 'the action $do(X = x_0)$ and is denoted as $P(y, z \mid do(x_0))$. It is']);
+    $checker = new CitationChecker;
+
+    expect($checker->check($r, 'p. 26', 'the action $do(X = x_0)$ and is denoted as $P(y, z \mid do(x_0))$')['verified'])->toBeTrue();
+    expect($checker->check($r, 'p. 26', 'the action do(X = x0) and is denoted as P(y, z | do(x0))')['verified'])->toBeTrue();
+});

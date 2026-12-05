@@ -18,7 +18,7 @@
 
         <section class="bas-turn" id="q{{ $n }}">
             <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
-            <div class="bas-prose mb-3">{{ $turn->question }}</div>
+            <div class="bas-prose bas-math mb-3">{{ $turn->question }}</div>
 
             @if (empty($turn->options))
                 {{-- Asked by the earlier free-text version of Bas: no set answers to show. --}}
@@ -35,7 +35,7 @@
                             <input type="hidden" name="choice" value="{{ $k }}">
                             <button type="submit" class="bas-option" x-bind:disabled="busy">
                                 <span class="bas-letter">{{ chr(65 + $k) }}</span>
-                                <span>{{ $option['text'] }}</span>
+                                <span class="bas-math">{{ $option['text'] }}</span>
                             </button>
                         </form>
                     @endforeach
@@ -47,7 +47,7 @@
                         <div class="bas-option is-static {{ $option['correct'] ? 'is-correct' : '' }} {{ $chosen && ! $option['correct'] ? 'is-wrong' : '' }} {{ $chosen ? 'is-chosen' : '' }}">
                             <span class="bas-letter">{{ chr(65 + $k) }}</span>
                             <span>
-                                {{ $option['text'] }}
+                                <span class="bas-math">{{ $option['text'] }}</span>
                                 @if ($chosen)<span class="bas-meta">· your answer</span>@endif
                             </span>
                         </div>
@@ -65,7 +65,7 @@
                                 The right answer
                             @endif
                         </div>
-                        <div class="bas-prose">{{ $option['feedback'] }}</div>
+                        <div class="bas-prose bas-math">{{ $option['feedback'] }}</div>
                         @include('discussions.citations', ['citations' => $option['citations']])
                     </div>
                 @endforeach
