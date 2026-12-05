@@ -88,6 +88,7 @@
                         <form method="POST" action="{{ route('discussions.store', $discussion->reading_slug) }}" @submit="busy = true">
                             @csrf
                             <input type="hidden" name="part" value="{{ $part }}">
+                            <input type="hidden" name="level" value="{{ $discussion->level }}">
                             <button type="submit" class="rp-btn {{ $part === $discussion->part ? '' : 'rp-btn-solid' }}" x-bind:disabled="busy">
                                 {{ $part === $discussion->part ? 'New questions on '.strtolower($label) : 'Go on to '.strtolower($label) }}
                             </button>

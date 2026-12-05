@@ -33,13 +33,20 @@ class DiscussionController extends Controller
         $reading = $library->find($slug);
         abort_if($reading === null || ! $reading->isAvailable(), 404);
 
-        $part = $request->validate(['part' => ['required', Rule::in(array_keys(Tutor::PARTS))]])['part'];
+        $input = $request->validate([
+            'part' => ['required', Rule::in(array_keys(Tutor::PARTS))],
+            'level' => ['nullable', Rule::in(array_keys(Tutor::LEVELS))],
+        ]);
 
         if (! $request->user()->canDiscuss()) {
             return $this->needsKey($request);
         }
 
-        $discussion = $request->user()->discussions()->create(['reading_slug' => $slug, 'part' => $part]);
+        $discussion = $request->user()->discussions()->create([
+            'reading_slug' => $slug,
+            'part' => $input['part'],
+            'level' => $input['level'] ?? 'medium',
+        ]);
 
         return redirect()->route('discussions.show', $discussion);
     }

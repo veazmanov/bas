@@ -13,6 +13,10 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 
 ## How a discussion works
 
+- After "Start quiz" you pick a level (Easy: what the text says;
+  Medium, the default: what the author is doing; Hard: how the pieces
+  connect and what follows) and a part. The level goes to Bas in the first
+  message and is described in the prompt (`Tutor::LEVELS`).
 - Each reading has two parts, each its own discussion of five questions
   (`Tutor::QUESTIONS`): **Terms** (what the author means by their key terms
   and distinctions) and **Arguments** (the argumentative moves, in order).

@@ -38,6 +38,12 @@ class Tutor
         'arguments' => 'Arguments',
     ];
 
+    public const LEVELS = [
+        'easy' => 'Easy',
+        'medium' => 'Medium',
+        'hard' => 'Hard',
+    ];
+
     public function __construct(private readonly CitationChecker $checker) {}
 
     /** Ask the next question (the first, when the discussion is new). */
@@ -203,10 +209,11 @@ class Tutor
     private function messages(Discussion $discussion): array
     {
         $part = $discussion->part;
+        $level = $discussion->level ?? 'medium';
         $n = self::QUESTIONS;
         $messages = [[
             'role' => 'user',
-            'content' => "<part>{$part}</part>\n\nI have read the text. Please ask question 1 of {$n}.",
+            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n\nI have read the text. Please ask question 1 of {$n}.",
         ]];
 
         $asked = 0;
@@ -284,9 +291,17 @@ class Tutor
 
         <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, {$n} steps. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
 
+        The first message also names a level, which sets how hard the questions are:
+
+        <level>easy</level>: what the text says. Ask about claims, definitions and steps the text states outright, close to its own words. Wrong answers are clearly off for anyone who read the passage: the opposite claim, an unrelated idea, or a view the text plainly rejects.
+
+        <level>medium</level>: what the author is doing. Ask what a term means in the author's use, or what a claim, example or objection is for. Wrong answers are plausible misreadings: the everyday sense of a term, a view the author mentions but rejects, a related term confused with this one.
+
+        <level>hard</level>: how the pieces connect and what follows. Ask how two claims or terms relate, what a step depends on, what the author is committed to as a result, or why an alternative fails by the author's lights. Wrong answers are subtle distortions, close to the text but wrong in one respect (scope, direction of support, which premise does the work), and more than one may sound right at first; exactly one must be defensible from the text.
+
         Writing a question
         - One question per turn, with exactly four answers, exactly one of them correct. Vary the position of the correct answer.
-        - Wrong answers should be plausible to someone who read carelessly: the everyday sense of a term, the reverse of the author's claim, a view the author mentions but rejects, another author's position, a related term from the same text, or a claim the text never makes. Never make a wrong answer that is also defensible from the text, and never use "all of the above" or "none of the above".
+        - Make the wrong answers as the level asks: for example the everyday sense of a term, the reverse of the author's claim, a view the author mentions but rejects, another author's position, a related term from the same text, or a claim the text never makes. Never make a wrong answer that is also defensible from the text, and never use "all of the above" or "none of the above".
         - Keep answers about the same length and style, so the right one doesn't stand out.
         - Don't repeat a term or a step you have already asked about. If the student has been choosing wrong answers, keep the next question at the same level rather than making it harder.
 

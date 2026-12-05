@@ -297,3 +297,18 @@ test('while Bas is already writing, a second request waits instead of asking twi
 
     $this->getJson(route('discussions.chat', $discussion))->assertOk()->assertJson(['pending' => true]);
 });
+
+test('a part can be started at a level, which Bas is told and the page shows', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms', 'level' => 'hard']);
+    $discussion = Discussion::sole();
+    expect($discussion->level)->toBe('hard');
+
+    $this->post(route('discussions.next', $discussion));
+    expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<level>hard</level>');
+    $this->get(route('discussions.show', $discussion))->assertSee('Terms · Hard');
+
+    $this->post('/readings/hempel-1962/discussions', ['part' => 'terms', 'level' => 'impossible'])->assertSessionHasErrors('level');
+    $this->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
+    expect(Discussion::latest('id')->first()->level)->toBe('medium');
+});

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'part', 'finished_at'];
+    protected $fillable = ['reading_slug', 'part', 'level', 'finished_at'];
 
     protected function casts(): array
     {
@@ -46,6 +46,11 @@ class Discussion extends Model
     public function partLabel(): string
     {
         return Tutor::PARTS[$this->part] ?? ucfirst($this->part);
+    }
+
+    public function levelLabel(): string
+    {
+        return Tutor::LEVELS[$this->level ?? 'medium'] ?? ucfirst($this->level);
     }
 
     /** The question waiting for an answer, if the last turn is Bas's. */

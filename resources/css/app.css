@@ -653,3 +653,26 @@
 .bas-quote.is-unverified blockquote {
     border-left-color: var(--error-red);
 }
+
+/* Level picker: a small segmented control. */
+.bas-levels {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-right: 6px;
+}
+.bas-levels button {
+    padding: 5px 11px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 0;
+    cursor: pointer;
+}
+.bas-levels button + button { border-left: 1px solid var(--line); }
+.bas-levels button.is-on {
+    background: var(--paper-card);
+    color: var(--ink);
+    font-weight: 600;
+}

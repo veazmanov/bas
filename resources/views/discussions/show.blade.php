@@ -3,7 +3,7 @@
         <a href="{{ route('home') }}" class="bas-meta">&larr; Readings</a>
         <div class="bas-ref mt-2">{!! $reading?->apaHtml() !!}</div>
         <div class="bas-meta mt-1">
-            <span class="bas-part">{{ $discussion->partLabel() }}</span>
+            <span class="bas-part">{{ $discussion->partLabel() }} · {{ $discussion->levelLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}
         </div>
     </div>
