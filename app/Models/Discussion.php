@@ -59,7 +59,7 @@ class Discussion extends Model
         return $this->part === 'discussion';
     }
 
-    /** Part, level and mode for lists and headers, e.g. "Terms · Medium · Free answer". */
+    /** Part, level and mode for lists and headers, e.g. "Terms · Hard · Free answer". */
     public function settingsLabel(): string
     {
         return implode(' · ', array_filter([
@@ -90,7 +90,7 @@ class Discussion extends Model
 
     public function levelLabel(): string
     {
-        return Tutor::LEVELS[$this->level ?? 'medium'] ?? ucfirst($this->level);
+        return Tutor::LEVELS[$this->level ?? 'easy'] ?? ucfirst($this->level);
     }
 
     /**

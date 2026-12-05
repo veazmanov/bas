@@ -18,9 +18,9 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   week (`courses` and each reading's `course` in `readings.json`). "Start
   chat" on a reading opens its setup page (`/readings/{slug}`), where you
   pick a part, a level and how to answer, then start the chat.
-- You pick a level (Easy: what the text says;
-  Medium, the default: what the author is doing; Hard: how the pieces
-  connect and what follows) and a part. The level goes to Ibid in the first
+- You pick a level (Easy, the default: what the text says; Hard: how the
+  pieces connect and what follows) and a part. Medium was dropped; older
+  chats at that level keep it. The level goes to Ibid in the first
   message and is described in the prompt (`Tutor::LEVELS`).
 - You also pick Multiple choice or Free answer (`Tutor::MODES`). With free
   answers you type your own; one call then assesses it against the text

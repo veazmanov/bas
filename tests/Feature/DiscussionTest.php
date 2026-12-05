@@ -348,7 +348,11 @@ test('a part can be started at a level, which Ibid is told and the page shows', 
 
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'impossible'])->assertSessionHasErrors('level');
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms']);
-    expect(Discussion::latest('id')->first()->level)->toBe('medium');
+    expect(Discussion::latest('id')->first()->level)->toBe('easy');
+    // Older chats' "new questions" buttons still send medium: they start at Easy.
+    $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'medium'])->assertSessionDoesntHaveErrors();
+    expect(Discussion::latest('id')->first()->level)->toBe('easy');
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hard')->assertDontSee('Medium');
 });
 
 test('free answers: the student writes, Ibid assesses against the text and asks the next question in one reply', function () {
@@ -434,7 +438,7 @@ test('in a free discussion the student asks and Ibid answers from the text, as l
 
     $this->post(route('discussions.finish', $discussion));
     $this->get(route('discussions.show', $discussion))
-        ->assertSee('the end of this discussion')->assertDontSee('You got')->assertSee('Free discussion')->assertDontSee('Free discussion · Medium');
+        ->assertSee('the end of this discussion')->assertDontSee('You got')->assertSee('Free discussion')->assertDontSee('Free discussion · Easy');
     $this->postJson(route('discussions.answer', $discussion), ['answer' => 'One more?'])->assertStatus(409);
 });
 

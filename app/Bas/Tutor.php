@@ -44,9 +44,9 @@ class Tutor
         'free' => 'Free answer',
     ];
 
+    /** Levels on offer. Older chats may be 'medium', which the prompt still describes. */
     public const LEVELS = [
         'easy' => 'Easy',
-        'medium' => 'Medium',
         'hard' => 'Hard',
     ];
 

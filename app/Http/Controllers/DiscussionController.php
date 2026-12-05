@@ -35,7 +35,8 @@ class DiscussionController extends Controller
 
         $input = $request->validate([
             'part' => ['required', Rule::in(array_keys(Tutor::PARTS))],
-            'level' => ['nullable', Rule::in(array_keys(Tutor::LEVELS))],
+            // 'medium' is no longer offered; the end-of-chat buttons of older chats still send it.
+            'level' => ['nullable', Rule::in([...array_keys(Tutor::LEVELS), 'medium'])],
             'mode' => ['nullable', Rule::in(array_keys(Tutor::MODES))],
         ]);
 
@@ -46,7 +47,7 @@ class DiscussionController extends Controller
         $discussion = $request->user()->discussions()->create([
             'reading_slug' => $slug,
             'part' => $input['part'],
-            'level' => $input['level'] ?? 'medium',
+            'level' => array_key_exists($input['level'] ?? '', Tutor::LEVELS) ? $input['level'] : 'easy',
             'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'choice'),
         ]);
 

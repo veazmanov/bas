@@ -11,7 +11,7 @@
         <ul>
             <li><strong>Terms</strong>: {{ \App\Bas\Tutor::QUESTIONS }} questions on what the author means by their key words and distinctions.</li>
             <li><strong>Arguments</strong>: {{ \App\Bas\Tutor::QUESTIONS }} questions that walk through what the author is doing, step by step.</li>
-            <li>For both, pick a <strong>level</strong> (Easy: what the text says; Medium: what the author is doing; Hard: how the pieces connect) and how to answer: <strong>multiple choice</strong>, or a <strong>free answer</strong> in your own words that Ibid assesses as right, partly right or not quite. At the end you get a score and the pages worth rereading.</li>
+            <li>For both, pick a <strong>level</strong> (Easy: what the text says; Hard: how the pieces connect and what follows) and how to answer: <strong>multiple choice</strong>, or a <strong>free answer</strong> in your own words that Ibid assesses as right, partly right or not quite. At the end you get a score and the pages worth rereading.</li>
             <li><strong>Free discussion</strong>: you ask the questions and Ibid answers from the text alone. When the text doesn't settle a question, it says so.</li>
         </ul>
 

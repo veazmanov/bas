@@ -18,9 +18,8 @@
                 'arguments' => "What the author is doing, step by step.",
                 'discussion' => "You ask Ibid about the text; it answers from it, with the pages. No score.",
             ]],
-            ['level', 'Level', \App\Bas\Tutor::LEVELS, 'medium', [
+            ['level', 'Level', \App\Bas\Tutor::LEVELS, 'easy', [
                 'easy' => "What the text says.",
-                'medium' => "What the author is doing and why.",
                 'hard' => "How the pieces connect, and what follows.",
             ]],
             ['mode', 'Answers', \App\Bas\Tutor::MODES, 'choice', [
