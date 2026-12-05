@@ -19,12 +19,12 @@ function start(string $slug = 'hempel-1962', string $part = 'terms')
     return test()->post("/readings/{$slug}/discussions", ['part' => $part]);
 }
 
-test('the home page lists the readings by week, each with a Terms and an Arguments button', function () {
+test('the home page lists the readings by week, each with a Start quiz button that offers Terms and Arguments', function () {
     $this->actingAs($this->user)->get('/')
         ->assertOk()
         ->assertSee('Week 1: Explanation')
         ->assertSee('Two basic types of scientific explanation')
-        ->assertSee('Arguments')
+        ->assertSee('Start quiz')->assertSee('Arguments')
         ->assertSee('Real patterns')
         ->assertSee('No transcription yet');
 });
@@ -190,7 +190,7 @@ test('past discussions are listed with their part', function () {
     $this->actingAs($this->user);
     start('woody-2015', 'arguments');
 
-    $this->get('/discussions')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Arguments');
+    $this->get('/discussions')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Start quiz')->assertSee('Arguments');
 });
 
 test('discussions run on the user\'s own API key', function () {

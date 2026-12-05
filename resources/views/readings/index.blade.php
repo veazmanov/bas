@@ -32,9 +32,11 @@
                         <div class="bas-ref">{!! $reading->apaHtml() !!}</div>
                         <div class="mt-2 flex items-center gap-3">
                             @if ($reading->isAvailable())
-                                <div class="flex flex-wrap items-center gap-2" x-data="{ busy: false }">
+                                <div class="flex flex-wrap items-center gap-2" x-data="{ busy: false, open: false }">
+                                    <button type="button" class="rp-btn rp-btn-solid" x-show="!open" @click="open = true">Start quiz</button>
+                                    <span class="bas-meta" x-show="open" x-cloak>Quiz me on:</span>
                                     @foreach (\App\Bas\Tutor::PARTS as $part => $label)
-                                        <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" @submit="busy = true">
+                                        <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" @submit="busy = true" x-show="open" x-cloak>
                                             @csrf
                                             <input type="hidden" name="part" value="{{ $part }}">
                                             <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">{{ $label }}</button>
