@@ -24,6 +24,7 @@ class Reading
         public readonly string $apa,
         public readonly ?string $note,
         private readonly ?string $path,
+        public readonly bool $hidden = false,
     ) {}
 
     /** The APA reference as HTML: escaped, with *asterisks* as italics. */

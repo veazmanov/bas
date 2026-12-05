@@ -25,6 +25,7 @@ class ReadingLibrary
                 apa: $r['apa'],
                 note: $r['note'] ?? null,
                 path: ($r['file'] ?? null) ? $this->textsPath.'/'.$r['file'] : null,
+                hidden: (bool) ($r['hidden'] ?? false),
             )]);
     }
 
@@ -33,9 +34,15 @@ class ReadingLibrary
         return $this->all()->get($slug);
     }
 
-    /** @return Collection<int, Collection<string, Reading>> grouped by week */
+    /**
+     * The readings to list, grouped by week. Hidden readings (superseded
+     * versions) are left out but still found by slug, so old discussions of
+     * them still open.
+     *
+     * @return Collection<int, Collection<string, Reading>>
+     */
     public function byWeek(): Collection
     {
-        return $this->all()->groupBy(fn (Reading $r) => $r->week, preserveKeys: true);
+        return $this->all()->reject(fn (Reading $r) => $r->hidden)->groupBy(fn (Reading $r) => $r->week, preserveKeys: true);
     }
 }

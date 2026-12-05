@@ -34,6 +34,7 @@ OUT = ROOT / "resources" / "readings" / "texts"
 # mode:   "ocr" (scan) or "text" (born-digital text layer)
 # split:  each PDF page is a two-page spread
 # skip:   logical pages (after splitting, 1-based) that are not part of the reading
+# junk:   extra line patterns to drop for this source (running heads etc.)
 # first:  printed page number of the first logical page; None = manuscript,
 #         numbered from 1 by PDF page
 SOURCES = {
@@ -48,7 +49,9 @@ SOURCES = {
     "maziarz-2024": dict(pdf="FLD7LJZS", mode="text", split=False, first=None, skip=[]),
     "van-fraassen-1980": dict(pdf="ZNJQ7829", mode="ocr", split=True, first=1064, skip=[]),
     "ladyman-2018": dict(pdf="NZ2JNW8B", mode="text", split=False, first=98, skip=[1]),
-    "ismael-2014": dict(pdf="HNM7I9HU", mode="text", split=False, first=None, skip=[]),
+    "ismael-2014": dict(pdf="HNM7I9HU", mode="text", split=False, first=None, skip=[]),  # manuscript, superseded
+    "ismael-2018": dict(pdf="Y55E7MMM", mode="text", split=False, first=168, skip=[],
+                        junk=[r"^C ausa l C on t e n t", r"^J e na n n I ?sm a e l$", r"^\d{3}$"]),
 }
 
 # Lines that are download stamps, print-shop slugs and the like, never text.
@@ -64,6 +67,9 @@ JUNK = [
     re.compile(r"^Copyright ©|^\d{4}\. Princeton University Press\.$", re.I),
     re.compile(r"applicable copyright law\.?$", re.I),
     re.compile(r"^\d{1,3}(\.\d{1,3}){3} on \w{3}, \d{1,2} \w{3} \d{4} [\d:]+ UTC$"),  # JSTOR download stamp
+    re.compile(r"ProQuest Ebook Central"),  # ProQuest footer, three lines
+    re.compile(r"^Created from \w+ on \d{4}-\d\d-\d\d"),
+    re.compile(r"^The .+, edited by .+ Press,$"),
 ]
 
 
@@ -142,9 +148,10 @@ def is_running_head(line: str, number: int | None) -> bool:
     return re.search(rf"(^|\D){number}(\D|$)", line) is not None
 
 
-def clean(text: str, number: int | None) -> str:
+def clean(text: str, number: int | None, extra: list[str] = ()) -> str:
+    junk = JUNK + [re.compile(x) for x in extra]
     lines = [l.rstrip() for l in text.replace("\f", "").splitlines()]
-    lines = [l for l in lines if not any(j.search(l) for j in JUNK)]
+    lines = [l for l in lines if not any(j.search(l) for j in junk)]
     # Drop a running head or folio: the first or last non-empty line if it
     # carries the printed page number.
     nonempty = [i for i, l in enumerate(lines) if l.strip()]
@@ -152,6 +159,7 @@ def clean(text: str, number: int | None) -> str:
         if is_running_head(lines[idx].strip(), number):
             lines[idx] = ""
     text = "\n".join(lines)
+    text = text.replace("\u00ad", "")  # soft hyphens
     text = text.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff")
     text = re.sub(r"(\w)-\n\s*(\w)", r"\1\2", text)       # rejoin hyphenated breaks
     text = re.sub(r"[ \t]+", " ", text)
@@ -170,7 +178,7 @@ def transcribe(storage: Path, slug: str) -> None:
             continue
         number = None if cfg["first"] is None else cfg["first"] + i - 1
         label = f"ms. p. {i}" if number is None else f"p. {number}"
-        out.append(f"=== {label} ===\n\n{clean(raw, number)}\n")
+        out.append(f"=== {label} ===\n\n{clean(raw, number, cfg.get("junk", []))}\n")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{slug}.txt").write_text("\n".join(out))
     print(f"{slug}: {len(out)} pages")
