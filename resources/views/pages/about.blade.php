@@ -16,7 +16,7 @@
         </ul>
 
         <h2 class="bas-h2">Everything is quoted and checked</h2>
-        <p>Every explanation comes with block quotations from the reading, with the key words highlighted. Before you see a quotation, Ibid checks it word for word against the transcription. If it is on a different page than claimed, the page is corrected; if it can't be found at all, it is marked in red as "not found in text".</p>
+        <p>Every explanation comes with block quotations from the reading, with the key words highlighted (the highlighting is always Ibid's, not the author's). Before you see a quotation, Ibid checks it word for word against the transcription. If it is on a different page than claimed, the page is corrected; if it can't be found at all, it is marked in red as "not found in text".</p>
         <p>Ibid can still be wrong, and transcriptions of scanned books can contain small errors. Treat it as a study partner, not an authority, and read the page.</p>
 
         <h2 class="bas-h2">What it costs</h2>

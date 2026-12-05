@@ -356,7 +356,7 @@ class Tutor
                 'properties' => [
                     'page' => ['type' => 'string', 'description' => 'The page label exactly as in the text, e.g. "p. 687" or "ms. p. 4".'],
                     'quote' => ['type' => 'string', 'description' => 'A passage of at least three lines (two to five sentences, roughly 40 to 120 words) copied exactly from that page, enough to read the point in its context.'],
-                    'highlight' => ['type' => 'string', 'description' => 'The words in the passage that carry the point, copied exactly from within `quote` (a phrase or one sentence). Shown highlighted, with "emphasis mine".'],
+                    'highlight' => ['type' => 'string', 'description' => 'The words in the passage that carry the point, copied exactly from within `quote` (a phrase or one sentence). Shown highlighted.'],
                 ],
                 'required' => ['page', 'quote', 'highlight'],
                 'additionalProperties' => false,
@@ -431,7 +431,7 @@ class Tutor
 
         Explaining each answer
         - For every answer write the feedback the student sees if they pick it: for the right answer, why it is right; for a wrong one, what is wrong with it and what the text says instead. Two to four sentences, plain prose, direct, no praise.
-        - Let the author speak. The student learns by reading the passage in context, so every answer comes with at least one generous block quotation in its `citations`: at least three lines of the text (two to five sentences), long enough to show what the author is doing there, not a clipped phrase. In `highlight`, give the words within that passage that carry the point; they are shown highlighted with "emphasis mine". Your feedback then points the student to it, citing the page inline as (p. 687), rather than retelling it.
+        - Let the author speak. The student learns by reading the passage in context, so every answer comes with at least one generous block quotation in its `citations`: at least three lines of the text (two to five sentences), long enough to show what the author is doing there, not a clipped phrase. In `highlight`, give the words within that passage that carry the point; they are shown highlighted. Your feedback then points the student to it, citing the page inline as (p. 687), rather than retelling it.
         - Everything you say about the text must be backed by the text. Copy quotations exactly as they appear in the transcription, including its spelling, starting and ending at sensible places (whole sentences where possible); never paraphrase inside a quotation, never quote from memory, never cite a page you have not checked. A passage may run over a page break: give the page it starts on. If you cannot support a claim from the text, don't make it.
         - Use the page labels exactly as given in the <page label="..."> tags. The transcription is OCR'd and may contain small errors (stray characters, broken words); read through them, but don't correct them inside quotations.
 

@@ -129,7 +129,7 @@ test('clicking an answer shows its page-cited explanation without calling Ibid',
     $this->get(route('discussions.show', $discussion))
         ->assertSee('Not quite')
         ->assertSee('<mark>stands in for</mark>', false)
-        ->assertSee('emphasis mine')
+        ->assertDontSee('emphasis mine')
         ->assertSee('Answer 0 is not what the text says')
         ->assertSee('The right answer')
         ->assertSee('not found in text')

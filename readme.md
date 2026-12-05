@@ -52,7 +52,7 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 - Ibid replies as JSON (`question`, `options[{text, correct, feedback,
   citations[{page, quote, highlight}]}]`). Each answer's explanation comes
   with at least one block quotation of three lines or more, the key words
-  highlighted ("emphasis mine"). Every quotation is then checked against the transcription
+  highlighted. Every quotation is then checked against the transcription
   (`app/Readings/CitationChecker.php`); one that can't be found is shown in
   red as "not found in text", and one found on a different page is shown
   with the corrected page.
