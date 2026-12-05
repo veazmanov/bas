@@ -23,6 +23,8 @@ Route::middleware('auth')->group(function () {
         ->name('discussions.next');
     Route::post('/discussions/{discussion}/finish', [DiscussionController::class, 'finish'])
         ->name('discussions.finish');
+    Route::delete('/discussions/{discussion}', [DiscussionController::class, 'destroy'])
+        ->name('discussions.destroy');
 });
 
 require __DIR__.'/auth.php';

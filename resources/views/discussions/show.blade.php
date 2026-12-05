@@ -113,4 +113,11 @@
             <button type="submit" class="bas-link">End this part</button>
         </form>
     @endif
+
+    <form method="POST" action="{{ route('discussions.destroy', $discussion) }}" class="mt-4"
+            onsubmit="return confirm('Delete this discussion? This can\'t be undone.')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="bas-link">Delete this discussion</button>
+        </form>
 </x-app-layout>

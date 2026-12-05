@@ -239,3 +239,20 @@ test('every page links to the source code', function () {
     $this->get('/login')->assertSee('https://github.com/veazmanov/bas');
     $this->actingAs($this->user)->get('/')->assertSee('https://github.com/veazmanov/bas');
 });
+
+test('a discussion can be deleted by its owner, without giving back free credit', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+    $this->user->forceFill(['server_spend_usd' => 0.25])->save();
+
+    $other = User::factory()->create();
+    $this->actingAs($other)->delete(route('discussions.destroy', $discussion))->assertNotFound();
+
+    $this->actingAs($this->user)->delete(route('discussions.destroy', $discussion))
+        ->assertRedirect(route('discussions.index'));
+    expect(Discussion::count())->toBe(0);
+    expect(Turn::count())->toBe(0);
+    expect($this->user->fresh()->server_spend_usd)->toEqual(0.25);
+});

@@ -113,6 +113,20 @@ class DiscussionController extends Controller
         return redirect()->to(route('discussions.show', $discussion).'#q'.$discussion->fresh()->questionCount());
     }
 
+    /**
+     * Delete a discussion and its turns. Free credit is tracked on the user
+     * (server_spend_usd), so deleting doesn't give any back.
+     */
+    public function destroy(Request $request, Discussion $discussion): RedirectResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+
+        $discussion->turns()->delete();
+        $discussion->delete();
+
+        return redirect()->route('discussions.index')->with('status', 'Discussion deleted.');
+    }
+
     public function finish(Request $request, Discussion $discussion): RedirectResponse
     {
         $this->authorizeOwner($request, $discussion);
