@@ -464,3 +464,56 @@ test('recent chats are in a sidebar on every page, and an ended chat with no ans
     $this->get(route('discussions.show', $discussion))->assertSee('is-current', false);
     $this->get(route('discussions.index'))->assertSee('finished')->assertDontSee('0 of 0 right');
 });
+
+test('free answers: "I don\'t know" (the button, or typed) gets a walk-through with no verdict and no red mark', function () {
+    $this->tutor->replies = [
+        FakeTutor::freeReply(question: 'Q1'),
+        FakeTutor::freeReply('none', 'Here the text says (p. 686).', 'Q2'),
+        FakeTutor::freeReply('wrong', 'Walk-through two (p. 686).', 'Q3'),
+    ];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'free']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, "I don't know") && str_contains($html, 'bas-dont-know'));
+
+    $this->postJson(route('discussions.answer', $discussion), ['dont_know' => 1])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, "Let&#039;s look at it together") && ! str_contains($html, 'Not quite') && ! str_contains($html, 'is-wrong'));
+    expect($this->tutor->requests[1]['messages'][2]['content'])->toContain("I don't know this one")->toContain('verdict "none"')->not->toContain('<answer>');
+
+    // Typed, and the model grades it anyway: still not graded.
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'no idea, sorry'])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+
+    $answers = $discussion->turns()->where('role', Turn::STUDENT)->get();
+    expect($answers->pluck('verdict')->all())->toBe([Turn::UNSURE, Turn::UNSURE]);
+    expect($answers->pluck('correct')->all())->toBe([null, null]);
+    $this->get(route('discussions.show', $discussion))->assertDontSee('Not quite');
+});
+
+test('multiple choice: "I don\'t know" shows the right answer without a red mark and is not counted wrong', function () {
+    $this->tutor->replies = [FakeTutor::reply(correct: 2), FakeTutor::reply(correct: 1)];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+    $this->get(route('discussions.show', $discussion))->assertSee("I don't know", false);
+
+    $this->post(route('discussions.answer', $discussion), ['dont_know' => 1])->assertRedirect();
+    $answer = $discussion->turns()->where('role', Turn::STUDENT)->sole();
+    expect($answer->verdict)->toBe(Turn::UNSURE)->and($answer->correct)->toBeNull()->and($answer->choice)->toBeNull();
+
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee("Let&#039;s look at it together", false)
+        ->assertSee('The answer is C')
+        ->assertDontSee('Not quite');
+
+    $this->post(route('discussions.next', $discussion));
+    expect(last($this->tutor->requests)['messages'][2]['content'])->toContain("I didn't know this one");
+});
+
+test('only short "I don\'t know"-style answers count as not knowing', function (string $text, bool $unsure) {
+    expect(Turn::saysDontKnow($text))->toBe($unsure);
+})->with([
+    ["I don't know", true], ['I don’t know.', true], ['idk', true], ['No idea', true], ['?', true], ['not sure', true],
+    ['I think P is false', false], ["I don't know whether P is in X, but most of X must be false", false],
+]);

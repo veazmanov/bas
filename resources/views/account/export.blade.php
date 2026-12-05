@@ -16,7 +16,7 @@ Started {!! $d->created_at->format('j F Y, H:i') !!}{!! $d->isFinished() ? ', '.
 
 @foreach ($d->turns as $t)
 @if ($t->role === \App\Models\Turn::STUDENT)
-@php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite'][$t->verdict] ?? $t->verdict) : (! $d->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))
+@php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite', 'unsure' => 'didn\'t know yet'][$t->verdict] ?? $t->verdict) : (! $d->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))
 **You:** {!! $t->body !!}{!! $mark ? ' _('.$mark.')_' : '' !!}
 
 

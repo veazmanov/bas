@@ -94,14 +94,41 @@ class DiscussionController extends Controller
 
         if ($discussion->isFree()) {
             // Ibid assesses it on the next call (which also asks the next question).
-            $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
-            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text]);
+            // "I don't know" (the button, or typed) isn't graded: Ibid walks through it instead.
+            $text = $request->boolean('dont_know')
+                ? "I don't know"
+                : trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+            $discussion->turns()->create([
+                'role' => Turn::STUDENT,
+                'body' => $text,
+                'verdict' => Turn::saysDontKnow($text) ? Turn::UNSURE : null,
+            ]);
 
             return $request->expectsJson()
                 ? $this->chatResponse($discussion)
                 : redirect()->route('discussions.show', $discussion);
         }
 
+        if ($request->boolean('dont_know')) {
+            // Not graded: the page shows the right answer and why, without a red mark.
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => "I don't know", 'verdict' => Turn::UNSURE]);
+        } else {
+            $this->recordChoice($request, $discussion, $question);
+        }
+
+        if ($discussion->questionCount() >= Tutor::QUESTIONS) {
+            $discussion->forceFill(['finished_at' => now()])->save();
+        }
+
+        if ($request->expectsJson()) {
+            return $this->chatResponse($discussion);
+        }
+
+        return redirect()->to(route('discussions.show', $discussion).'#q'.$discussion->questionCount());
+    }
+
+    private function recordChoice(Request $request, Discussion $discussion, Turn $question): void
+    {
         $choice = (int) $request->validate([
             'choice' => ['required', 'integer', 'min:0', 'max:'.(count($question->options) - 1)],
         ])['choice'];
@@ -113,16 +140,6 @@ class DiscussionController extends Controller
             'choice' => $choice,
             'correct' => $option['correct'],
         ]);
-
-        if ($discussion->questionCount() >= Tutor::QUESTIONS) {
-            $discussion->forceFill(['finished_at' => now()])->save();
-        }
-
-        if ($request->expectsJson()) {
-            return $this->chatResponse($discussion);
-        }
-
-        return redirect()->to(route('discussions.show', $discussion).'#q'.$discussion->questionCount());
     }
 
     /**

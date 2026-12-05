@@ -838,3 +838,13 @@
     border-color: var(--ink-soft);
     box-shadow: none;
 }
+
+/* "I don't know": a quiet answer, not graded. */
+.bas-bubble.is-unsure {
+    font-style: italic;
+    color: var(--ink-soft);
+}
+.bas-option-unsure {
+    color: var(--ink-soft);
+    border-style: dashed !important;
+}

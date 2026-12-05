@@ -132,6 +132,12 @@ class Discussion extends Model
         return $this->turns->where('role', Turn::STUDENT)->where('verdict', 'partly')->count();
     }
 
+    /** Questions the student said they didn't know: not graded. */
+    public function unsureCount(): int
+    {
+        return $this->turns->where('role', Turn::STUDENT)->where('verdict', Turn::UNSURE)->count();
+    }
+
     public function score(): int
     {
         return $this->turns->where('role', Turn::STUDENT)->where('correct', true)->count();

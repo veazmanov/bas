@@ -25,6 +25,28 @@ class Turn extends Model
         ];
     }
 
+    /** The verdict on an answer the student marked, or wrote, as "I don't know": not graded, not wrong. */
+    public const UNSURE = 'unsure';
+
+    /** Whether a typed answer just says the student doesn't know ("I don't know", "no idea", "idk", "?"). */
+    public static function saysDontKnow(string $text): bool
+    {
+        $t = strtolower(trim(preg_replace('/[\s.!…,]+/u', ' ', str_replace(['’', '‘'], "'", $text))));
+        if ($t === '' || mb_strlen($t) > 60) {
+            return false;
+        }
+
+        return (bool) preg_match(
+            "/^(\?+|idk|dunno|pass|no idea|no clue|not sure|i'?m not sure|(honestly |sorry |um+ |hmm+ )?(i )?(really |honestly )?(don'?t|do not|dont) (really )?know( (this|that|it|the answer))?( (one|sorry))?|(i )?(have )?no (idea|clue)|i'?m (stuck|lost)|not a clue)( sorry)?( \?+)?$/u",
+            $t,
+        );
+    }
+
+    public function isUnsure(): bool
+    {
+        return $this->verdict === self::UNSURE;
+    }
+
     public function discussion(): BelongsTo
     {
         return $this->belongsTo(Discussion::class);

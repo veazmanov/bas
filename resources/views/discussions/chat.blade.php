@@ -42,7 +42,31 @@
                         </button>
                     </form>
                 @endforeach
+                <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async @submit="busy = true">
+                    @csrf
+                    <input type="hidden" name="dont_know" value="1">
+                    <button type="submit" class="bas-option bas-option-unsure" x-bind:disabled="busy">
+                        <span class="bas-letter">?</span>
+                        <span>I don't know</span>
+                    </button>
+                </form>
             </div>
+        @elseif ($answer?->isUnsure())
+            {{-- Not graded: no red mark, just the right answer and why. --}}
+            @php($right = collect($turn->options)->search(fn ($o) => $o['correct']))
+            <div class="bas-msg is-me">
+                <div class="bas-bubble is-unsure">I don't know</div>
+            </div>
+            @if ($right !== false)
+                <div class="bas-msg is-bas">
+                    <div class="bas-bubble bas-feedback is-plain">
+                        <div class="bas-who">{{ "Let's look at it together" }}</div>
+                        <div class="bas-prose bas-math">The answer is {{ chr(65 + $right) }}: <em>{{ $turn->options[$right]['text'] }}</em></div>
+                        <div class="bas-prose bas-math mt-2">{{ $turn->options[$right]['feedback'] }}</div>
+                        @include('discussions.citations', ['citations' => $turn->options[$right]['citations'], 'author' => $author])
+                    </div>
+                </div>
+            @endif
         @elseif ($answer !== null)
             @php($chosen = $turn->options[$answer->choice] ?? null)
 
@@ -88,6 +112,9 @@
                         That's the end of this discussion.
                     @else
                     That's the end of this part. You got <strong>{{ $discussion->score() }} of {{ $answered }}</strong> right@if ($discussion->isFree() && $discussion->partlyCount()), and {{ $discussion->partlyCount() }} partly@endif.
+                    @if ($unsure = $discussion->unsureCount())
+                        You didn't know {{ $unsure === 1 ? 'one' : $unsure }} yet, which doesn't count against you.
+                    @endif
                     @if ($pages = $discussion->pagesToReread())
                         Worth rereading: {{ implode(', ', $pages) }}.
                     @endif

@@ -142,7 +142,8 @@ class Tutor
         $verdict = $data['verdict'] ?? null;
 
         if (! is_array($data)
-            || ($answer && (! in_array($verdict, ['right', 'partly', 'wrong'], true) || blank($data['feedback'] ?? null)))
+            || ($answer && blank($data['feedback'] ?? null))
+            || ($answer && ! $answer->isUnsure() && ! in_array($verdict, ['right', 'partly', 'wrong'], true))
             || (! $last && blank($data['question'] ?? null))) {
             throw new RuntimeException('Ibid wrote a reply that did not come out right. Please try again.');
         }
@@ -154,7 +155,7 @@ class Tutor
             'question' => $last ? '' : trim($data['question']),
         ] + $usage);
 
-        if ($answer) {
+        if ($answer && ! $answer->isUnsure()) {
             $answer->update(['verdict' => $verdict, 'correct' => $verdict === 'right']);
         }
         if ($last) {
@@ -300,7 +301,15 @@ class Tutor
                 $then = $asked < $n
                     ? 'Please assess it and ask question '.($asked + 1)." of {$n}."
                     : 'Please assess it. That was the last question, so leave `question` empty.';
-                $messages[] = ['role' => 'user', 'content' => "My answer:\n\n<answer>\n{$turn->body}\n</answer>\n\n{$then}"];
+                $messages[] = $turn->isUnsure()
+                    ? ['role' => 'user', 'content' => "I don't know this one.\n\n".str_replace('Please assess it', 'Please walk me through it (verdict "none")', $then)]
+                    : ['role' => 'user', 'content' => "My answer:\n\n<answer>\n{$turn->body}\n</answer>\n\n{$then}"];
+
+                continue;
+            }
+
+            if ($turn->isUnsure()) {
+                $messages[] = ['role' => 'user', 'content' => "I didn't know this one.\n\nPlease ask question ".($asked + 1)." of {$n}."];
 
                 continue;
             }
@@ -336,8 +345,8 @@ class Tutor
         return [
             'type' => 'object',
             'properties' => [
-                'verdict' => ['type' => 'string', 'enum' => ['none', 'right', 'partly', 'wrong'], 'description' => 'Your assessment of the answer just given; "none" before question 1.'],
-                'feedback' => ['type' => 'string', 'description' => 'Your response to the answer just given (empty before question 1): what it gets right, what it misses, what it says that the text does not, citing pages inline as (p. 123). Two to five sentences.'],
+                'verdict' => ['type' => 'string', 'enum' => ['none', 'right', 'partly', 'wrong'], 'description' => 'Your assessment of the answer just given; "none" before question 1 and when the student says they don\'t know.'],
+                'feedback' => ['type' => 'string', 'description' => 'Your response to the answer just given (empty before question 1; if the student does not know, a walk-through of the answer instead): what it gets right, what it misses, what it says that the text does not, citing pages inline as (p. 123). Two to five sentences.'],
                 'citations' => self::citationsSchema(),
                 'question' => ['type' => 'string', 'description' => 'The next question, one or two sentences; empty after the last answer.'],
             ],
@@ -421,7 +430,7 @@ class Tutor
 
         <mode>choice</mode>: multiple choice. Each reply is one question with four answers, as described below.
 
-        <mode>free</mode>: free answers. The student writes their own answer. Each reply first assesses the answer just given (before question 1 there is none: verdict "none", empty feedback, no citations), then asks the next question (after the last answer, leave the question empty). Ask questions that can be answered in a few sentences, at the part and level given. Assess the answer against the text, not against a model answer: in `feedback`, say what it gets right, what it misses, and anything it claims that the text does not say or contradicts, and give the verdict "right" (it captures the author's point, even if worded differently or briefly), "partly" (on the right track but missing or blurring something that matters) or "wrong". Read generously: judge what the student means, not their wording, and don't penalise a short answer that is correct. Back the assessment with block quotations as described under "Explaining each answer", even when the answer is right, so the student reads the passage in context. The four-answer rules below apply only to multiple choice.
+        <mode>free</mode>: free answers. The student writes their own answer. Each reply first assesses the answer just given (before question 1 there is none: verdict "none", empty feedback, no citations), then asks the next question (after the last answer, leave the question empty). Ask questions that can be answered in a few sentences, at the part and level given. Assess the answer against the text, not against a model answer: in `feedback`, say what it gets right, what it misses, and anything it claims that the text does not say or contradicts, and give the verdict "right" (it captures the author's point, even if worded differently or briefly), "partly" (on the right track but missing or blurring something that matters) or "wrong". Read generously: judge what the student means, not their wording, and don't penalise a short answer that is correct. If the student says they don't know, don't grade it (verdict "none") and don't comment on the missing answer: teach it, warmly and plainly, as if working through the passage together. Start from where in the text the answer is, say what the author says there and why it matters, and let the quotation carry it. Back the assessment with block quotations as described under "Explaining each answer", even when the answer is right, so the student reads the passage in context. The four-answer rules below apply only to multiple choice.
 
         Writing a question
         - One question per turn, with exactly four answers, exactly one of them correct. Vary the position of the correct answer.

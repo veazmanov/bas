@@ -3,16 +3,17 @@
 @foreach ($turns as $i => $turn)
     @if ($turn->role === \App\Models\Turn::STUDENT)
         <div class="bas-msg is-me">
-            <div class="bas-bubble bas-free-answer">{{ $turn->body }}</div>
+            <div class="bas-bubble bas-free-answer {{ $turn->isUnsure() ? 'is-unsure' : '' }}">{{ $turn->body }}</div>
         </div>
         @continue
     @endif
 
     @if (filled($turn->body))
         @php($verdict = ($turns[$i - 1] ?? null)?->verdict)
+        @php($label = ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite', 'unsure' => "Let's look at it together"][$verdict] ?? 'Ibid')
         <div class="bas-msg is-bas">
             <div class="bas-bubble bas-feedback {{ ['right' => 'is-correct', 'partly' => 'is-partly', 'wrong' => 'is-wrong'][$verdict] ?? 'is-plain' }}">
-                <div class="bas-who">{{ ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite'][$verdict] ?? 'Ibid' }}</div>
+                <div class="bas-who">{{ $label }}</div>
                 <div class="bas-prose bas-math">{{ $turn->body }}</div>
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
             </div>
@@ -39,7 +40,14 @@
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta">⌘/Ctrl + Enter to send</span>
-            <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Send</button>
+            <div class="flex items-center gap-2">
+                <button type="submit" form="bas-dont-know" class="rp-btn" x-bind:disabled="busy">I don't know</button>
+                <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Send</button>
+            </div>
         </div>
+    </form>
+    <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async id="bas-dont-know" hidden>
+        @csrf
+        <input type="hidden" name="dont_know" value="1">
     </form>
 @endif

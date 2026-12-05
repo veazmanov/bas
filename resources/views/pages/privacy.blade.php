@@ -4,7 +4,7 @@
 
     <div class="bas-prose bas-about">
         <h2 class="bas-h2">Who runs Ibid</h2>
-        <p>Ibid is a personal project run by Victor Elgersma, in Belgium. For anything about your data, write to <a href="mailto:{{ config('bas.contact_email') }}">{{ config('bas.contact_email') }}</a>.</p>
+        <p>Ibid is a personal project run by <a href="https://azmanov.net">Victor Azmanov</a>, in Belgium. For anything about your data, write to <a href="mailto:{{ config('bas.contact_email') }}">{{ config('bas.contact_email') }}</a>.</p>
 
         <h2 class="bas-h2">What is stored</h2>
         <ul>
@@ -14,7 +14,7 @@
             <li><strong>Your Anthropic API key</strong>, if you add one, stored encrypted and only used for your own chats.</li>
             <li><strong>Login sessions</strong>: while you are logged in, your IP address and browser name are stored with your session.</li>
         </ul>
-        <p>The person running Ibid can technically read the stored chats; they are only looked at to fix problems.</p>
+        <p>Victor can technically read the stored chats; they are only looked at to fix problems.</p>
 
         <h2 class="bas-h2">Where it goes</h2>
         <ul>
