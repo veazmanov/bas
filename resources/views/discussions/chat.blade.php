@@ -2,6 +2,7 @@
 @php($turns = $discussion->turns->values())
 @php($n = 0)
 @php($pages = array_keys($discussion->reading()?->pages() ?? []))
+@php($author = $discussion->reading()?->author)
 
 <div class="bas-chat" id="bas-chat" data-pending="{{ $discussion->awaitingQuestion() ? '1' : '0' }}">
     @foreach ($turns as $i => $turn)
@@ -51,13 +52,13 @@
                 <div class="bas-bubble bas-feedback {{ $answer->correct ? 'is-correct' : 'is-wrong' }}">
                     <div class="bas-who">{{ $answer->correct ? 'Right' : 'Not quite' }}</div>
                     <div class="bas-prose bas-math">{{ $chosen['feedback'] ?? '' }}</div>
-                    @include('discussions.citations', ['citations' => $chosen['citations'] ?? []])
+                    @include('discussions.citations', ['citations' => $chosen['citations'] ?? [], 'author' => $author])
 
                     @if (! $answer->correct && $right !== false)
                         <div class="bas-who mt-4">The right answer: {{ chr(65 + $right) }}</div>
                         <div class="bas-prose bas-math"><em>{{ $turn->options[$right]['text'] }}</em></div>
                         <div class="bas-prose bas-math mt-2">{{ $turn->options[$right]['feedback'] }}</div>
-                        @include('discussions.citations', ['citations' => $turn->options[$right]['citations']])
+                        @include('discussions.citations', ['citations' => $turn->options[$right]['citations'], 'author' => $author])
                     @endif
                 </div>
             </div>

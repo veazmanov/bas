@@ -69,7 +69,7 @@ test('an unknown part is refused', function () {
 
 test('clicking an answer shows its page-cited explanation without calling Bas', function () {
     $this->tutor->replies = [FakeTutor::reply(correct: 2, citations: [
-        ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription'],
+        ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for'],
         ['page' => 'p. 690', 'quote' => 'Hempel never wrote this sentence anywhere'],
     ])];
     $this->actingAs($this->user);
@@ -90,6 +90,8 @@ test('clicking an answer shows its page-cited explanation without calling Bas', 
 
     $this->get(route('discussions.show', $discussion))
         ->assertSee('Not quite')
+        ->assertSee('<mark>stands in for</mark>', false)
+        ->assertSee('emphasis mine')
         ->assertSee('Answer 0 is not what the text says')
         ->assertSee('The right answer')
         ->assertSee('not found in text')

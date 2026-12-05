@@ -36,7 +36,7 @@ class FakeTutor extends Tutor
     /** A question with four answers; the one at $correct is right and cites a real Hempel passage. */
     public static function reply(string $question = 'What does Hempel mean by the explanandum?', int $correct = 1, array $citations = []): array
     {
-        $citations = $citations ?: [['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription']];
+        $citations = $citations ?: [['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for']];
         $options = [];
         foreach (range(0, 3) as $i) {
             $options[] = [
