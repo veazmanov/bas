@@ -1,7 +1,7 @@
-# Ibid, the HPS bot (formerly Bas). The app still lives in /var/www/bas.vjbe.net.
+# Ibid, the HPS bot (formerly Bas).
 ibid.vjbe.net {
 	header X-Robots-Tag "noindex, nofollow"
-	import laravel_app "bas.vjbe.net"
+	import laravel_app "ibid.vjbe.net"
 }
 
 bas.vjbe.net {

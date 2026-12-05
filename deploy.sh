@@ -2,7 +2,7 @@
 # Run on the server (ssh hetzner) to deploy the latest main.
 set -e
 
-cd /var/www/bas.vjbe.net
+cd /var/www/ibid.vjbe.net
 
 git pull origin main
 

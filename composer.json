@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "vjbe/bas",
+    "name": "vjbe/ibid",
     "type": "project",
     "description": "Bas: a reading partner that asks questions about a text and checks answers against it.",
     "keywords": ["laravel", "reading"],

@@ -289,8 +289,8 @@ test('a discussion from the free-text version still opens', function () {
 });
 
 test('every page links to the source code', function () {
-    $this->get('/login')->assertSee('https://github.com/veazmanov/bas');
-    $this->actingAs($this->user)->get('/')->assertSee('https://github.com/veazmanov/bas');
+    $this->get('/login')->assertSee('https://github.com/veazmanov/ibid');
+    $this->actingAs($this->user)->get('/')->assertSee('https://github.com/veazmanov/ibid');
 });
 
 test('a discussion can be deleted by its owner, without giving back free credit', function () {

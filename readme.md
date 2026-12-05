@@ -100,7 +100,7 @@ the fold), born-digital PDFs use their own text layer. To add a reading:
 ### Where the texts live
 
 The transcriptions are copyrighted, so they are not in this repository.
-They live in a separate private repository, cloned into
+They live in a separate private repository (veazmanov/ibid-readings), cloned into
 `resources/readings/texts/` (ignored by git here), or anywhere else with
 `BAS_TEXTS_PATH` pointing at it. Without them the app still runs: every
 reading shows "No transcription yet". To use Ibid with your own readings,
@@ -143,11 +143,11 @@ pushing CSS/JS changes. Then:
 
 ```sh
 ssh hetzner
-cd /var/www/bas.vjbe.net && ./deploy.sh
+cd /var/www/ibid.vjbe.net && ./deploy.sh
 ```
 
 `deploy.sh` pulls this public repository over HTTPS and the private texts
 repository (cloned in `resources/readings/texts`) over SSH with a deploy
-key (`github.com-bas` in `~/.ssh/config`). The app still lives in
-`/var/www/bas.vjbe.net` and the repositories keep the name bas. Caddy config is in `deploy/Caddyfile.ibid.vjbe.net` and in
+key (`github.com-ibid` in `~/.ssh/config`). Code identifiers still say
+`bas` (`App\Bas`, `config/bas.php`, `BAS_*` settings, CSS classes). Caddy config is in `deploy/Caddyfile.ibid.vjbe.net` and in
 `~/dev/caddy-config`.
