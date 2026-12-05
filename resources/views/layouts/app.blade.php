@@ -21,7 +21,7 @@
         <div class="bas-wrap flex items-center justify-between h-14">
             <a href="{{ route('home') }}" class="font-semibold" style="color: var(--ink); text-decoration: none;">Ibid <span class="bas-meta" style="font-weight: 400;">the HPS bot</span></a>
             <nav class="flex items-center gap-5 text-sm">
-                <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home') ? 'is-active' : '' }}">Readings</a>
+                <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Courses</a>
                 <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>
                 <a href="{{ route('settings') }}" class="bas-nav {{ request()->routeIs('settings*') ? 'is-active' : '' }}">Settings</a>
                 <form method="POST" action="{{ route('logout') }}">

@@ -48,14 +48,23 @@ test('old discussion links redirect to chats', function () {
     $this->get('/discussions/7')->assertRedirect('/chats/7');
 });
 
-test('the home page lists the readings by course and week, each with a Start chat button', function () {
+test('the home page lists the courses; a course page lists its readings by week, each with a Start chat button', function () {
     $this->actingAs($this->user)->get('/')
         ->assertOk()
+        ->assertSee('Courses')->assertSee('POS II')
+        ->assertSee(route('courses.show', 'pos-2'));
+
+    $this->get(route('courses.show', 'pos-2'))
+        ->assertOk()
+        ->assertSee('Courses')->assertSee('Philosophy of Science II')
         ->assertSee('Week 1: Explanation')
         ->assertSee('Two basic types of scientific explanation')
-        ->assertSee('POS II')->assertSee('Start chat')->assertSee(route('readings.show', 'hempel-1962'))
+        ->assertSee('Start chat')->assertSee(route('readings.show', 'hempel-1962'))
         ->assertSee('Real patterns')
         ->assertSee('No transcription yet');
+
+    $this->get(route('courses.show', 'nope'))->assertNotFound();
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee(route('courses.show', 'pos-2'));
 });
 
 test('starting a part opens the chat at once; the page then has Ibid write question 1 with the whole text', function () {

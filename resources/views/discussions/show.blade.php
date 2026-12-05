@@ -1,6 +1,12 @@
 <x-app-layout :title="$reading?->title">
     <div class="mb-8">
-        <a href="{{ route('home') }}" class="bas-meta">&larr; Readings</a>
+        @php($course = $reading ? app(\App\Readings\ReadingLibrary::class)->courses()->get($reading->course) : null)
+        @include('partials.breadcrumb', ['crumbs' => array_filter([
+            route('home') => 'Courses',
+            ($course ? route('courses.show', $reading->course) : '-') => $course['title'] ?? null,
+            ($reading && ! $reading->hidden && $reading->isAvailable() ? route('readings.show', $reading->slug) : '--') => $reading ? $reading->author.' ('.$reading->year.')' : null,
+            '' => $discussion->partLabel(),
+        ])])
         <div class="bas-ref mt-2">{!! $reading?->apaHtml() !!}</div>
         <div class="bas-meta mt-1">
             <span class="bas-part">{{ $discussion->settingsLabel() }}</span>

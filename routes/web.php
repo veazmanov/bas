@@ -12,6 +12,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/api-key', [SettingsController::class, 'update'])->name('settings.api-key.update');
     Route::delete('/settings/api-key', [SettingsController::class, 'destroy'])->name('settings.api-key.destroy');
 
+    Route::redirect('/courses', '/');
+    Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');
     Route::get('/readings/{slug}', [ReadingController::class, 'show'])->name('readings.show');
     Route::post('/readings/{slug}/chats', [DiscussionController::class, 'store'])
         ->name('discussions.store');

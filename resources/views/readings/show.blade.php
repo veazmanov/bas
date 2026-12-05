@@ -1,5 +1,10 @@
 <x-app-layout :title="$reading->author.' ('.$reading->year.')'">
-    <p class="bas-meta mb-2"><a href="{{ route('home') }}">{{ $course['title'] ?? 'Readings' }}</a> · Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>
+    @include('partials.breadcrumb', ['crumbs' => [
+        route('home') => 'Courses',
+        route('courses.show', $reading->course) => $course['title'] ?? $reading->course,
+        '' => $reading->author.' ('.$reading->year.')',
+    ]])
+    <p class="bas-meta mb-2">Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>
     <h1 class="bas-h1">{{ $reading->author }} ({{ $reading->year }}), <em>{{ $reading->title }}</em></h1>
     <div class="bas-ref mb-6">{!! $reading->apaHtml() !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
 
