@@ -1,0 +1,472 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --paper: #ffffff;
+        --paper-card: #f7f7f5;
+        --sidebar: #fafafa;
+        --line: #e5e3df;
+        --ink-soft: #78766f;
+        --ink: #2b2a27;
+        --accent: #2b2a27;
+        --error-red: #c0392b;
+        --today-badge: #eef3ee;
+        --today-badge-ink: #3f6b4f;
+    }
+    [x-cloak] {
+        display: none !important;
+    }
+    body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+@layer components {
+    .rp-sidebar {
+        background: var(--sidebar);
+        border-right: 1px solid var(--line);
+    }
+
+    .rp-sidebar-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+        color: var(--ink-soft);
+        text-decoration: none;
+    }
+
+    .rp-sidebar-link:hover {
+        background: var(--line);
+    }
+
+    .rp-sidebar-link.is-active {
+        background: var(--paper-card);
+        color: var(--ink);
+        font-weight: 600;
+        border: 1px solid var(--line);
+    }
+
+    .rp-input {
+        width: 100%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 14px;
+        color: var(--ink);
+    }
+
+    .rp-input:focus {
+        outline: none;
+        border-color: var(--ink-soft);
+    }
+
+    .rp-btn {
+        font-size: 13px;
+        padding: 7px 14px;
+        border-radius: 6px;
+        text-decoration: none;
+        border: 1px solid transparent;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+
+    .rp-btn-solid {
+        background: var(--accent);
+        color: var(--paper);
+        border-color: var(--accent);
+    }
+
+    .rp-btn-solid:hover {
+        opacity: 0.85;
+    }
+
+    /* A single dated count entry. */
+    .rp-card {
+        background: var(--paper-card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .rp-card-date {
+        font-size: 12px;
+        color: var(--ink-soft);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .rp-today-badge {
+        background: var(--today-badge);
+        color: var(--today-badge-ink);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .rp-count {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .rp-total-badge {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    /* Quick Log: one tappable tile per exercise. */
+    .rp-tile {
+        background: var(--paper-card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        min-height: 104px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s;
+    }
+
+    .rp-tile:hover,
+    .rp-tile:focus-visible {
+        border-color: var(--ink-soft);
+        outline: none;
+    }
+
+    .rp-tile-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+    }
+
+    .rp-tile-total {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--ink-soft);
+    }
+
+    .rp-modal {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .rp-stepper {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        font-size: 20px;
+        background: var(--paper-card);
+        border-color: var(--line);
+        color: var(--ink);
+    }
+
+    .rp-flash {
+        background: var(--today-badge);
+        color: var(--today-badge-ink);
+        font-size: 13px;
+        font-weight: 500;
+        padding: 8px 12px;
+        border-radius: 6px;
+    }
+
+    .rp-error {
+        font-size: 13px;
+        color: var(--error-red);
+    }
+}
+
+@layer components {
+    .bas-wrap {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .bas-header {
+        border-bottom: 1px solid var(--line);
+        background: var(--sidebar);
+    }
+
+    .bas-nav {
+        color: var(--ink-soft);
+        text-decoration: none;
+    }
+
+    .bas-nav.is-active,
+    .bas-nav:hover {
+        color: var(--ink);
+    }
+
+    .bas-h1 {
+        font-size: 1.6rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .bas-h2 {
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-soft);
+        margin-bottom: 0.75rem;
+    }
+
+    .bas-lede {
+        color: var(--ink-soft);
+        margin-bottom: 2rem;
+    }
+
+    .bas-meta {
+        font-size: 12px;
+        color: var(--ink-soft);
+    }
+
+    .bas-list li {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+    }
+
+    .bas-list a {
+        color: var(--ink);
+    }
+
+    .bas-reading {
+        background: var(--paper-card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+    }
+
+    .bas-reading.is-unavailable {
+        opacity: 0.55;
+    }
+
+    .bas-ref {
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 15px;
+        line-height: 1.5;
+        padding-left: 1.5em;
+        text-indent: -1.5em;
+    }
+
+    .bas-transcript {
+        list-style: none;
+        padding: 0;
+    }
+
+    .bas-turn {
+        margin-bottom: 1.75rem;
+    }
+
+    .bas-who {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-soft);
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .bas-prose {
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 17px;
+        line-height: 1.6;
+    }
+
+    .bas-answer {
+        border-left: 3px solid var(--line);
+        padding-left: 14px;
+    }
+
+    .bas-question {
+        margin-top: 1rem;
+        background: var(--paper-card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 16px;
+    }
+
+    .bas-citations {
+        margin-top: 0.75rem;
+        font-size: 14px;
+        color: var(--ink-soft);
+    }
+
+    .bas-citations li {
+        margin-bottom: 6px;
+        font-family: "Source Serif 4", Georgia, serif;
+    }
+
+    .bas-cite-page {
+        font-family: "Instrument Sans", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--today-badge-ink);
+        background: var(--today-badge);
+        padding: 1px 6px;
+        border-radius: 4px;
+        margin-right: 6px;
+    }
+
+    .bas-citations li.is-unverified .bas-cite-page {
+        color: var(--error-red);
+        background: #fbeceb;
+    }
+
+    .bas-cite-flag {
+        font-family: "Instrument Sans", sans-serif;
+        font-size: 11px;
+        color: var(--error-red);
+        margin-left: 6px;
+    }
+
+    .bas-textarea {
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 16px;
+        line-height: 1.5;
+    }
+
+    .bas-link {
+        font-size: 13px;
+        color: var(--ink-soft);
+        text-decoration: underline;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .bas-alert {
+        background: #fbeceb;
+        color: var(--error-red);
+        border-radius: 6px;
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    .bas-ended {
+        border-top: 1px solid var(--line);
+        padding-top: 1rem;
+        color: var(--ink-soft);
+        font-size: 14px;
+    }
+}
+
+@layer components {
+    .bas-option {
+        width: 100%;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        text-align: left;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 16px;
+        line-height: 1.45;
+        color: var(--ink);
+        cursor: pointer;
+    }
+
+    button.bas-option:hover,
+    button.bas-option:focus-visible {
+        border-color: var(--ink-soft);
+        background: var(--paper-card);
+        outline: none;
+    }
+
+    .bas-option.is-static {
+        cursor: default;
+        color: var(--ink-soft);
+    }
+
+    .bas-option.is-correct {
+        border-color: var(--today-badge-ink);
+        background: var(--today-badge);
+        color: var(--ink);
+    }
+
+    .bas-option.is-wrong {
+        border-color: var(--error-red);
+        background: #fbeceb;
+        color: var(--ink);
+    }
+
+    .bas-letter {
+        font-family: "Instrument Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-soft);
+        min-width: 1em;
+        padding-top: 2px;
+    }
+
+    .bas-feedback {
+        margin-top: 14px;
+        padding-left: 14px;
+        border-left: 3px solid var(--line);
+    }
+
+    .bas-feedback.is-correct {
+        border-left-color: var(--today-badge-ink);
+    }
+
+    .bas-feedback.is-wrong {
+        border-left-color: var(--error-red);
+    }
+
+    .bas-part {
+        font-weight: 600;
+        color: var(--today-badge-ink);
+        background: var(--today-badge);
+        padding: 1px 6px;
+        border-radius: 4px;
+        margin-right: 6px;
+    }
+}

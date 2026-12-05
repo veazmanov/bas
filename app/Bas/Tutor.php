@@ -1,0 +1,271 @@
+<?php
+
+namespace App\Bas;
+
+use Anthropic\Client;
+use Anthropic\Core\Exceptions\AuthenticationException;
+use Anthropic\Core\Exceptions\PermissionDeniedException;
+use Anthropic\Messages\Message;
+use App\Models\Discussion;
+use App\Models\Turn;
+use App\Readings\CitationChecker;
+use App\Readings\Reading;
+use RuntimeException;
+
+/**
+ * Bas: asks set-answer questions about a single reading, in one of two
+ * parts: the text's key terms, or its argumentative moves.
+ *
+ * Each API call produces one question with four answers, and for every
+ * answer a page-cited explanation of why it is or isn't the author's view.
+ * The student clicks an answer and sees its explanation at once, with no
+ * second call. The next question is asked with the student's choices so far
+ * in the conversation.
+ *
+ * Every request carries the whole page-tagged transcription in the system
+ * prompt (cached for an hour, so a discussion pays for the text roughly
+ * once). Each quotation Bas gives is checked against the transcription
+ * before it is shown.
+ */
+class Tutor
+{
+    /** Questions per part. */
+    public const QUESTIONS = 5;
+
+    public const PARTS = [
+        'terms' => 'Terms',
+        'arguments' => 'Arguments',
+    ];
+
+    public function __construct(private readonly CitationChecker $checker) {}
+
+    /** Ask the next question (the first, when the discussion is new). */
+    public function nextQuestion(Discussion $discussion): Turn
+    {
+        $reading = $discussion->reading() ?? throw new RuntimeException('Unknown reading.');
+        $discussion->load('turns');
+
+        if ($discussion->questionCount() >= self::QUESTIONS) {
+            throw new RuntimeException('This part is already finished.');
+        }
+
+        $user = $discussion->user;
+        $key = $user->apiKeyForRequest() ?? throw new MissingApiKey(
+            $user->server_spend_usd > 0
+                ? 'Your free credit is used up. Add your own Anthropic API key in Settings to keep going.'
+                : 'Add your Anthropic API key in Settings before starting a discussion.'
+        );
+
+        try {
+            $result = $this->send([
+                'api_key' => $key['key'],
+                'system' => $this->system($reading),
+                'messages' => $this->messages($discussion),
+            ]);
+        } catch (MissingApiKey $e) {
+            if ($key['source'] === 'server') {
+                // Our own key failed: not the reader's problem to fix.
+                report($e);
+                throw new RuntimeException('Bas could not be reached just now. Please try again later.');
+            }
+            throw $e;
+        }
+
+        $cost = Pricing::cost($result['usage']);
+        if ($key['source'] === 'server') {
+            $user->increment('server_spend_usd', $cost);
+        }
+
+        $data = json_decode($result['text'], true);
+        if (! is_array($data) || blank($data['question'] ?? null) || count($data['options'] ?? []) < 2
+            || collect($data['options'])->where('correct', true)->count() !== 1) {
+            throw new RuntimeException('Bas wrote a question that did not come out right. Please try again.');
+        }
+
+        $options = array_map(fn (array $o) => [
+            'text' => trim($o['text']),
+            'correct' => (bool) $o['correct'],
+            'feedback' => trim($o['feedback']),
+            'citations' => array_map(
+                fn (array $c) => $this->checker->check($reading, (string) $c['page'], (string) $c['quote']),
+                $o['citations'] ?? [],
+            ),
+        ], $data['options']);
+
+        return $discussion->turns()->create([
+            'role' => Turn::BAS,
+            'question' => trim($data['question']),
+            'options' => $options,
+            'content_blocks' => $result['blocks'],
+            'usage' => $result['usage'],
+            'key_source' => $key['source'],
+            'cost_usd' => $cost,
+        ]);
+    }
+
+    /**
+     * Calls the Messages API. Returns the JSON text, the raw content blocks
+     * (replayed unchanged on the next turn) and usage. Overridden in tests.
+     *
+     * @param  array{api_key: string, system: array, messages: array}  $request
+     * @return array{text: string, blocks: array, usage: array}
+     */
+    protected function send(array $request): array
+    {
+        $client = new Client(apiKey: $request['api_key']);
+
+        try {
+            $message = $this->create($client, $request);
+        } catch (AuthenticationException|PermissionDeniedException) {
+            throw new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.');
+        }
+
+        if ($message->stopReason === 'refusal') {
+            throw new RuntimeException('Bas declined to write that question. Please try again.');
+        }
+        if ($message->stopReason === 'max_tokens') {
+            throw new RuntimeException('Bas ran out of room mid-reply. Please try again.');
+        }
+
+        $blocks = json_decode(json_encode($message->content), true);
+        $text = '';
+        foreach ($message->content as $block) {
+            if ($block->type === 'text') {
+                $text .= $block->text;
+            }
+        }
+
+        return [
+            'text' => $text,
+            'blocks' => $blocks,
+            'usage' => json_decode(json_encode($message->usage), true),
+        ];
+    }
+
+    private function create(Client $client, array $request): Message
+    {
+        return $client->messages->create(
+            model: config('bas.anthropic.model'),
+            maxTokens: config('bas.anthropic.max_tokens'),
+            system: $request['system'],
+            messages: $request['messages'],
+            outputConfig: [
+                'effort' => config('bas.anthropic.effort'),
+                'format' => ['type' => 'json_schema', 'schema' => self::schema()],
+            ],
+        );
+    }
+
+    private function system(Reading $reading): array
+    {
+        return [
+            ['type' => 'text', 'text' => self::instructions()],
+            [
+                'type' => 'text',
+                'text' => "<reading>\n<reference>{$reading->apa}</reference>\n"
+                    .($reading->note ? "<transcription_note>{$reading->note}</transcription_note>\n" : '')
+                    ."<text>\n{$reading->forPrompt()}</text>\n</reading>",
+                // The text is identical on every turn: cache it so each
+                // question re-reads it at a fraction of the price.
+                'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
+            ],
+        ];
+    }
+
+    /** The discussion as API messages: Bas's turns replayed verbatim, the student's choices as user turns. */
+    private function messages(Discussion $discussion): array
+    {
+        $part = $discussion->part;
+        $n = self::QUESTIONS;
+        $messages = [[
+            'role' => 'user',
+            'content' => "<part>{$part}</part>\n\nI have read the text. Please ask question 1 of {$n}.",
+        ]];
+
+        $asked = 0;
+        foreach ($discussion->turns as $turn) {
+            if ($turn->role === Turn::BAS) {
+                $messages[] = ['role' => 'assistant', 'content' => $turn->content_blocks];
+                $asked++;
+
+                continue;
+            }
+
+            $letter = chr(ord('A') + $turn->choice);
+            $verdict = ($turn->correct ?? false) ? 'the right answer' : 'not the right answer';
+            $messages[] = [
+                'role' => 'user',
+                'content' => "I chose {$letter}: \"{$turn->body}\" ({$verdict}).\n\nPlease ask question ".($asked + 1)." of {$n}.",
+            ];
+        }
+
+        return $messages;
+    }
+
+    public static function schema(): array
+    {
+        $citations = [
+            'type' => 'array',
+            'description' => 'The passages this explanation relies on: verbatim quotations from the text with their page labels.',
+            'items' => [
+                'type' => 'object',
+                'properties' => [
+                    'page' => ['type' => 'string', 'description' => 'The page label exactly as in the text, e.g. "p. 687" or "ms. p. 4".'],
+                    'quote' => ['type' => 'string', 'description' => 'A short verbatim quotation (one sentence or less) copied exactly from that page.'],
+                ],
+                'required' => ['page', 'quote'],
+                'additionalProperties' => false,
+            ],
+        ];
+
+        return [
+            'type' => 'object',
+            'properties' => [
+                'question' => ['type' => 'string', 'description' => 'The question, one or two sentences.'],
+                'options' => [
+                    'type' => 'array',
+                    'description' => 'Exactly four answers in the order shown to the student; exactly one is correct.',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'text' => ['type' => 'string', 'description' => 'The answer as the student sees it: one sentence, no letter prefix.'],
+                            'correct' => ['type' => 'boolean'],
+                            'feedback' => ['type' => 'string', 'description' => 'Shown after the student picks this answer: why it is or is not the author\'s view, citing pages inline as (p. 123). Two to four sentences.'],
+                            'citations' => $citations,
+                        ],
+                        'required' => ['text', 'correct', 'feedback', 'citations'],
+                        'additionalProperties' => false,
+                    ],
+                ],
+            ],
+            'required' => ['question', 'options'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    public static function instructions(): string
+    {
+        $n = self::QUESTIONS;
+
+        return <<<PROMPT
+        You are Bas, a reading partner for students of History and Philosophy of Science. You quiz a student on exactly one text: the reading given below, transcribed page by page from the printed source (or, where noted, from a manuscript). The student has just read it and wants to check that they understood it. Pitch the questions at a careful first reading, not at an expert: they test whether the student followed what the text says, not whether they can go beyond it.
+
+        A discussion has one of two parts, named in the first message:
+
+        <part>terms</part>: the text's key terms. Pick the {$n} terms, distinctions or technical notions that matter most for understanding this text (the author's own vocabulary, such as a coined term, a term of art they define, or an everyday word they use in a special sense), roughly in the order they appear. Each question asks what the author means by one of them, or how two of them differ. The right answer gives the author's meaning as the text states or uses it.
+
+        <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, {$n} steps. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
+
+        Writing a question
+        - One question per turn, with exactly four answers, exactly one of them correct. Vary the position of the correct answer.
+        - Wrong answers should be plausible to someone who read carelessly: the everyday sense of a term, the reverse of the author's claim, a view the author mentions but rejects, another author's position, a related term from the same text, or a claim the text never makes. Never make a wrong answer that is also defensible from the text, and never use "all of the above" or "none of the above".
+        - Keep answers about the same length and style, so the right one doesn't stand out.
+        - Don't repeat a term or a step you have already asked about. If the student has been choosing wrong answers, keep the next question at the same level rather than making it harder.
+
+        Explaining each answer
+        - For every answer write the feedback the student sees if they pick it: for the right answer, why it is right; for a wrong one, what is wrong with it and what the text says instead. Two to four sentences, plain prose, direct, no praise.
+        - Everything you say about the text must be backed by the text: cite the page inline as (p. 687) and give a short verbatim quotation from that page in the answer's `citations`. The right answer must have at least one quotation; so must every wrong answer whose feedback says what the text says. Copy quotations exactly as they appear in the transcription, including its spelling; never paraphrase inside a quotation, never quote from memory, never cite a page you have not checked. If you cannot support a claim from the text, don't make it.
+        - Use the page labels exactly as given in the <page label="..."> tags. The transcription is OCR'd and may contain small errors (stray characters, broken words); read through them, but don't correct them inside quotations.
+        PROMPT;
+    }
+}

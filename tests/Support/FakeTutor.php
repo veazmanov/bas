@@ -1,0 +1,52 @@
+<?php
+
+namespace Tests\Support;
+
+use App\Bas\Tutor;
+use RuntimeException;
+
+/** A Tutor that never calls the API: it records requests and returns scripted replies. */
+class FakeTutor extends Tutor
+{
+    /** @var list<array> */
+    public array $requests = [];
+
+    /** Usage reported for every reply; the default costs exactly $0.25. */
+    public array $usage = ['input_tokens' => 0, 'output_tokens' => 12_500, 'cache_read_input_tokens' => 0, 'cache_creation_input_tokens' => 0];
+
+    /** @var list<array|\Throwable> */
+    public array $replies = [];
+
+    protected function send(array $request): array
+    {
+        $this->requests[] = $request;
+        $reply = array_shift($this->replies) ?? throw new RuntimeException('No scripted reply left.');
+        if ($reply instanceof \Throwable) {
+            throw $reply;
+        }
+        $text = json_encode($reply);
+
+        return [
+            'text' => $text,
+            'blocks' => [['type' => 'thinking', 'thinking' => '', 'signature' => 'sig-'.count($this->requests)], ['type' => 'text', 'text' => $text]],
+            'usage' => $this->usage,
+        ];
+    }
+
+    /** A question with four answers; the one at $correct is right and cites a real Hempel passage. */
+    public static function reply(string $question = 'What does Hempel mean by the explanandum?', int $correct = 1, array $citations = []): array
+    {
+        $citations = $citations ?: [['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription']];
+        $options = [];
+        foreach (range(0, 3) as $i) {
+            $options[] = [
+                'text' => "Answer {$i}",
+                'correct' => $i === $correct,
+                'feedback' => $i === $correct ? 'Right, see (p. 685).' : "Answer {$i} is not what the text says (p. 685).",
+                'citations' => $citations,
+            ];
+        }
+
+        return ['question' => $question, 'options' => $options];
+    }
+}

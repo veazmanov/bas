@@ -1,0 +1,118 @@
+# Bas
+
+Bas is a reading partner for the Philosophy of Science 2 readings
+(https://notes.vjbe.net/4v5bf/). You pick a text and a part (Terms or
+Arguments), and Bas quizzes you on it with set answers, one question at a
+time. Every answer comes with a page-cited explanation of why it is or
+isn't the author's view. He never answers questions. The original brief is in [docs/spec.md](docs/spec.md).
+
+Laravel 13, SQLite, magic-link login, deployed at https://bas.vjbe.net.
+Same shape as Reps. Sign-up is open until 50 readers have confirmed an
+address (`BAS_MAX_USERS`); after that only existing readers and admins
+(`BAS_ADMIN_EMAILS`) can log in.
+
+## How a discussion works
+
+- Each reading has two parts, each its own discussion of five questions
+  (`Tutor::QUESTIONS`): **Terms** (what the author means by their key terms
+  and distinctions) and **Arguments** (the argumentative moves, in order).
+- Each question has four answers, one right. One API call writes the
+  question, the answers and, for every answer, the feedback shown when it
+  is picked, with page citations. Clicking an answer costs nothing; the
+  next question is a new call with the earlier choices in the
+  conversation. At the end you get a score and the pages to reread (the
+  cited pages of the questions you missed). You can end a part early.
+- Every request sends the whole page-tagged transcription plus the
+  discussion so far. The text sits in the system prompt with a 1-hour
+  prompt cache, so after the first question each turn re-reads it cheaply.
+- Bas replies as JSON (`question`, `options[{text, correct, feedback,
+  citations[{page, quote}]}]`). Every quotation is then checked against the transcription
+  (`app/Readings/CitationChecker.php`); one that can't be found is shown in
+  red as "not found in text", and one found on a different page is shown
+  with the corrected page.
+- Discussions are saved and listed under Discussions.
+- Every reader gets $1 of use on the server's key (`ANTHROPIC_API_KEY`,
+  `BAS_FREE_CREDIT_USD`), metered from each response's actual token usage,
+  cache writes and reads included (`app/Bas/Pricing.php`, prices in
+  `config/bas.php`). After that Bas asks for their own Anthropic API key
+  (Settings). Each turn records which key paid and what it cost
+  (`turns.key_source`, `turns.cost_usd`); `users.server_spend_usd` is the
+  running total. Admins use the server key without a limit.
+
+Code: `app/Bas/Tutor.php` (prompt, schema, API call),
+`app/Http/Controllers/DiscussionController.php`, `app/Readings/`.
+
+## The readings
+
+`resources/readings/readings.json` lists all 21 readings in syllabus order
+with an APA 7 reference, and points to a transcription in
+`resources/readings/texts/<slug>.txt` where there is one. Transcriptions are plain
+text split by page markers carrying the printed page number:
+
+```
+=== p. 685 ===
+```
+
+Manuscripts with no printed pagination use `=== ms. p. 3 ===`.
+
+They were made once from the PDFs in Zotero by `tools/transcribe.py`:
+scans are OCR'd with Tesseract at 300 dpi (two-page spreads are split at
+the fold), born-digital PDFs use their own text layer. To add a reading:
+
+1. Add the PDF to Zotero.
+2. Add an entry to `SOURCES` in `tools/transcribe.py` (Zotero attachment
+   key, `ocr` or `text`, whether pages are spreads, the printed number of
+   the first page, pages to skip).
+3. `python3 tools/transcribe.py ~/Zotero/storage <slug>` (needs poppler,
+   tesseract and Pillow).
+4. Set `"file": "<slug>.txt"` in `readings.json`, and commit the new text
+   in the texts repository.
+
+### Where the texts live
+
+The transcriptions are copyrighted, so they are not in this repository.
+They live in a separate private repository, cloned into
+`resources/readings/texts/` (ignored by git here), or anywhere else with
+`BAS_TEXTS_PATH` pointing at it. Without them the app still runs: every
+reading shows "No transcription yet". To use Bas with your own readings,
+edit `readings.json` and put your own page-marked transcriptions in that
+folder.
+
+The tests use small placeholder texts in `tests/Fixtures/texts/`.
+
+## Local setup
+
+```sh
+composer run setup        # composer install, .env, key, sqlite, migrate, npm build
+```
+
+Readers' own keys (Settings) are checked
+with Anthropic (a free model lookup) before saving, stored encrypted with
+`APP_KEY` (so never rotate `APP_KEY` without asking users to re-enter keys),
+shown only masked, and used only for that reader's discussions. Model and effort
+are `BAS_MODEL` (default `claude-opus-5-5`) and `BAS_EFFORT` (default
+`high`). With `MAIL_MAILER=log`, the login link is written to
+`storage/logs/laravel.log`.
+
+```sh
+php artisan serve
+composer test
+```
+
+The tests never call the API (`tests/Support/FakeTutor.php`).
+
+## Deploy
+
+Same Hetzner VPS as the other apps, own SQLite database. The server has no
+Node, so `public/build` is committed: run `npm run build` and commit before
+pushing CSS/JS changes. Then:
+
+```sh
+ssh hetzner
+cd /var/www/bas.vjbe.net && ./deploy.sh
+```
+
+`deploy.sh` pulls this public repository over HTTPS and the private texts
+repository (cloned in `resources/readings/texts`) over SSH with a deploy
+key (`github.com-bas` in `~/.ssh/config`). Caddy config is in `deploy/Caddyfile.bas.vjbe.net` and in
+`~/dev/caddy-config`.

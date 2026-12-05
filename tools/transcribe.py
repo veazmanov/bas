@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""
+One-off transcription of the readings into page-numbered plaintext.
+
+Scanned PDFs are OCR'd with Tesseract (300 dpi, two-page spreads split in
+half). Born-digital PDFs use their own text layer, which is cleaner than
+OCR. Every page is written out under a marker line carrying the page number
+as printed in the source, so Bas can cite pages:
+
+    === p. 685 ===
+
+Usage (from the repo root):
+
+    python3 tools/transcribe.py ~/Zotero/storage            # all readings
+    python3 tools/transcribe.py ~/Zotero/storage hempel-1962
+
+Output goes to resources/readings/texts/<slug>.txt (the private texts repo). Metadata lives separately in
+resources/readings/readings.json (edit by hand). Needs poppler (pdftoppm,
+pdftotext, pdfinfo) and tesseract on PATH.
+"""
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "resources" / "readings" / "texts"
+
+# mode:   "ocr" (scan) or "text" (born-digital text layer)
+# split:  each PDF page is a two-page spread
+# skip:   logical pages (after splitting, 1-based) that are not part of the reading
+# first:  printed page number of the first logical page; None = manuscript,
+#         numbered from 1 by PDF page
+SOURCES = {
+    "hempel-1962": dict(pdf="RQIR3UIQ", mode="ocr", split=True, first=684, skip=[1, 12]),
+    "van-fraassen-1977": dict(pdf="HUNR6Q83", mode="ocr", split=False, first=142, skip=[1]),
+    "woodward-2003": dict(pdf="B3XHLL6H", mode="text", split=False, first=9, skip=[]),
+    "fagan-2024": dict(pdf="6QJRUECL", mode="text", split=False, first=431, skip=[1, 2]),
+    "roth-1989": dict(pdf="H2UV2RAY", mode="ocr", split=False, first=448, skip=[1]),
+    "woody-2015": dict(pdf="XNYYGVS9", mode="text", split=False, first=79, skip=[]),
+    "ben-menahem-2018": dict(pdf="Z2Y6K23U", mode="text", split=False, first=1, skip=[]),
+    "pearl-2001": dict(pdf="8UWDLE6M", mode="text", split=False, first=19, skip=[]),
+    "maziarz-2024": dict(pdf="FLD7LJZS", mode="text", split=False, first=None, skip=[]),
+    "van-fraassen-1980": dict(pdf="ZNJQ7829", mode="ocr", split=True, first=1064, skip=[]),
+    "ladyman-2018": dict(pdf="NZ2JNW8B", mode="text", split=False, first=98, skip=[1]),
+    "ismael-2014": dict(pdf="HNM7I9HU", mode="text", split=False, first=None, skip=[]),
+}
+
+# Lines that are download stamps, print-shop slugs and the like, never text.
+JUNK = [
+    re.compile(r"^This content downloaded from", re.I),
+    re.compile(r"^All use subject to", re.I),
+    re.compile(r"JSTOR", re.I),
+    re.compile(r"^BK-TandF-"),
+    re.compile(r"EBSCO", re.I),
+    re.compile(r"^Copyright © \d{4}\. Princeton", re.I),
+    re.compile(r"^Account: ", re.I),
+    re.compile(r"All rights reserved\. May not be reproduced", re.I),
+    re.compile(r"^Copyright ©|^\d{4}\. Princeton University Press\.$", re.I),
+    re.compile(r"applicable copyright law\.?$", re.I),
+]
+
+
+def run(*cmd: str) -> str:
+    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+
+
+def pdf_path(storage: Path, key: str) -> Path:
+    return next((storage / key).glob("*.pdf"))
+
+
+def find_gutter(png: Path) -> int:
+    """x position of the fold in a two-page spread. OCR the whole spread once
+    for word boxes and take the middle of the widest strip, in the middle
+    half of the text, that no word crosses. (Scans vary: some are rotated,
+    some include the scanner bed, so the fold is rarely the image centre.)"""
+    tsv = run("tesseract", str(png), "-", "--psm", "3", "tsv")
+    boxes = []
+    for row in tsv.splitlines()[1:]:
+        f = row.split("\t")
+        if len(f) == 12 and f[0] == "5" and f[11].strip() and float(f[10]) > 30:
+            left, width = int(f[6]), int(f[8])
+            if width < 600:
+                boxes.append((left, left + width))
+    lo_text, hi_text = min(l for l, _ in boxes), max(r for _, r in boxes)
+    span = hi_text - lo_text
+    lo, hi = lo_text + span // 4, hi_text - span // 4
+    covered = [False] * (hi_text + 1)
+    for l, r in boxes:
+        for x in range(l, r + 1):
+            covered[x] = True
+    best, start = (0, (lo + hi) // 2), None
+    for x in range(lo, hi + 1):
+        if not covered[x] and start is None:
+            start = x
+        if (covered[x] or x == hi) and start is not None:
+            if x - start > best[0]:
+                best = (x - start, (start + x) // 2)
+            start = None
+    return best[1]
+
+
+def ocr_image(png: Path) -> str:
+    return run("tesseract", str(png), "-", "--psm", "3", "-l", "eng")
+
+
+def logical_pages(pdf: Path, cfg: dict, tmp: Path) -> list[str]:
+    n = int(re.search(r"Pages:\s+(\d+)", run("pdfinfo", str(pdf))).group(1))
+    pages: list[str] = []
+    for p in range(1, n + 1):
+        if cfg["mode"] == "text":
+            pages.append(run("pdftotext", "-f", str(p), "-l", str(p), str(pdf), "-"))
+            continue
+        stem = tmp / f"p{p:03d}"
+        subprocess.run(
+            ["pdftoppm", "-r", "300", "-gray", "-f", str(p), "-l", str(p),
+             "-singlefile", "-png", str(pdf), str(stem)],
+            check=True,
+        )
+        png = stem.with_suffix(".png")
+        if not cfg["split"]:
+            pages.append(ocr_image(png))
+            continue
+        img = Image.open(png)
+        gutter = find_gutter(png)
+        for i, box in enumerate([(0, 0, gutter, img.height), (gutter, 0, img.width, img.height)]):
+            half = tmp / f"p{p:03d}-{i}.png"
+            img.crop(box).save(half)
+            pages.append(ocr_image(half))
+    return pages
+
+
+def is_running_head(line: str, number: int | None) -> bool:
+    if number is None or len(line) > 110:
+        return False
+    return re.search(rf"(^|\D){number}(\D|$)", line) is not None
+
+
+def clean(text: str, number: int | None) -> str:
+    lines = [l.rstrip() for l in text.replace("\f", "").splitlines()]
+    lines = [l for l in lines if not any(j.search(l) for j in JUNK)]
+    # Drop a running head or folio: the first or last non-empty line if it
+    # carries the printed page number.
+    nonempty = [i for i, l in enumerate(lines) if l.strip()]
+    for idx in (nonempty[:1] + nonempty[-1:]) if nonempty else []:
+        if is_running_head(lines[idx].strip(), number):
+            lines[idx] = ""
+    text = "\n".join(lines)
+    text = text.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff")
+    text = re.sub(r"(\w)-\n\s*(\w)", r"\1\2", text)       # rejoin hyphenated breaks
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def transcribe(storage: Path, slug: str) -> None:
+    cfg = SOURCES[slug]
+    pdf = pdf_path(storage, cfg["pdf"])
+    with tempfile.TemporaryDirectory() as t:
+        pages = logical_pages(pdf, cfg, Path(t))
+    out = []
+    for i, raw in enumerate(pages, start=1):
+        if i in cfg["skip"]:
+            continue
+        number = None if cfg["first"] is None else cfg["first"] + i - 1
+        label = f"ms. p. {i}" if number is None else f"p. {number}"
+        out.append(f"=== {label} ===\n\n{clean(raw, number)}\n")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{slug}.txt").write_text("\n".join(out))
+    print(f"{slug}: {len(out)} pages")
+
+
+if __name__ == "__main__":
+    storage = Path(sys.argv[1]).expanduser()
+    slugs = sys.argv[2:] or list(SOURCES)
+    for s in slugs:
+        transcribe(storage, s)

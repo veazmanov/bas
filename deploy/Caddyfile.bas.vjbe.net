@@ -1,0 +1,4 @@
+bas.vjbe.net {
+	header X-Robots-Tag "noindex, nofollow"
+	import laravel_app "bas.vjbe.net"
+}

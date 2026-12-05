@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Readings;
+
+/**
+ * One reading from the course list: its APA 7 reference and, if we have it,
+ * the page-numbered transcription in resources/readings/texts/<slug>.txt (private repository).
+ *
+ * A transcription is plain text split by marker lines such as
+ * "=== p. 685 ===" (printed page) or "=== ms. p. 3 ===" (manuscript page).
+ */
+class Reading
+{
+    /** @var array<string, string>|null page label => text */
+    private ?array $pages = null;
+
+    public function __construct(
+        public readonly string $slug,
+        public readonly int $week,
+        public readonly string $weekTitle,
+        public readonly string $author,
+        public readonly string $title,
+        public readonly string $year,
+        public readonly string $apa,
+        public readonly ?string $note,
+        private readonly ?string $path,
+    ) {}
+
+    /** The APA reference as HTML: escaped, with *asterisks* as italics. */
+    public function apaHtml(): string
+    {
+        return preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($this->apa));
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->path !== null && is_file($this->path);
+    }
+
+    /** @return array<string, string> e.g. ['p. 685' => '...'] */
+    public function pages(): array
+    {
+        if ($this->pages !== null) {
+            return $this->pages;
+        }
+
+        if (! $this->isAvailable()) {
+            return $this->pages = [];
+        }
+
+        $parts = preg_split('/^=== (.+?) ===$/m', file_get_contents($this->path), -1, PREG_SPLIT_DELIM_CAPTURE);
+        $pages = [];
+        for ($i = 1; $i < count($parts); $i += 2) {
+            $pages[trim($parts[$i])] = trim($parts[$i + 1] ?? '');
+        }
+
+        return $this->pages = $pages;
+    }
+
+    public function pageRange(): string
+    {
+        $labels = array_keys($this->pages());
+        if ($labels === []) {
+            return '';
+        }
+
+        return $labels[0].'–'.preg_replace('/^(ms\. )?p\. /', '', end($labels));
+    }
+
+    /** The whole text as it is given to the model, one tag per page. */
+    public function forPrompt(): string
+    {
+        $out = '';
+        foreach ($this->pages() as $label => $text) {
+            $out .= "<page label=\"{$label}\">\n{$text}\n</page>\n";
+        }
+
+        return $out;
+    }
+}

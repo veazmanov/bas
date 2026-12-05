@@ -1,0 +1,236 @@
+<?php
+
+use App\Bas\MissingApiKey;
+use App\Bas\Tutor;
+use App\Models\Discussion;
+use App\Models\Turn;
+use App\Models\User;
+use App\Readings\CitationChecker;
+use Tests\Support\FakeTutor;
+
+beforeEach(function () {
+    $this->user = User::factory()->create(['email' => 'admin@example.com', 'anthropic_api_key' => 'sk-ant-test-users-own-key']);
+    $this->tutor = new FakeTutor(app(CitationChecker::class));
+    $this->app->instance(Tutor::class, $this->tutor);
+});
+
+function start(string $slug = 'hempel-1962', string $part = 'terms')
+{
+    return test()->post("/readings/{$slug}/discussions", ['part' => $part]);
+}
+
+test('the home page lists the readings by week, each with a Terms and an Arguments button', function () {
+    $this->actingAs($this->user)->get('/')
+        ->assertOk()
+        ->assertSee('Week 1: Explanation')
+        ->assertSee('Two basic types of scientific explanation')
+        ->assertSee('Arguments')
+        ->assertSee('Real patterns')
+        ->assertSee('No transcription yet');
+});
+
+test('starting a part stores Bas\'s first question and sends the whole text and the part', function () {
+    $this->tutor->replies = [FakeTutor::reply('What does Hempel mean by "explanans"?')];
+
+    $response = $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'arguments']);
+
+    $discussion = Discussion::sole();
+    $response->assertRedirect(route('discussions.show', $discussion));
+    expect($discussion->part)->toBe('arguments');
+    expect($discussion->turns()->sole()->options)->toHaveCount(4);
+
+    $request = $this->tutor->requests[0];
+    expect($request['system'][1]['text'])->toContain('<page label="p. 685">')->toContain('<page label="p. 694">');
+    expect($request['system'][1]['cacheControl'])->toBe(['type' => 'ephemeral', 'ttl' => '1h']);
+    expect($request['messages'][0]['content'])->toContain('<part>arguments</part>');
+
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('What does Hempel mean by &quot;explanans&quot;?', false)
+        ->assertSee('Question 1 of 5')
+        ->assertSee('Answer 3');
+});
+
+test('an unknown part is refused', function () {
+    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'vibes'])->assertSessionHasErrors('part');
+    expect(Discussion::count())->toBe(0);
+});
+
+test('clicking an answer shows its page-cited explanation without calling Bas', function () {
+    $this->tutor->replies = [FakeTutor::reply(correct: 2, citations: [
+        ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription'],
+        ['page' => 'p. 690', 'quote' => 'Hempel never wrote this sentence anywhere'],
+    ])];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+
+    $this->post(route('discussions.answer', $discussion), ['choice' => 0])
+        ->assertRedirect(route('discussions.show', $discussion).'#q1');
+
+    expect(count($this->tutor->requests))->toBe(1);
+    $answer = $discussion->turns()->where('role', Turn::STUDENT)->sole();
+    expect($answer->choice)->toBe(0);
+    expect($answer->correct)->toBeFalse();
+
+    $bas = $discussion->turns()->where('role', Turn::BAS)->sole();
+    expect($bas->options[2]['citations'][0])->toMatchArray(['page' => 'p. 685', 'verified' => true]);
+    expect($bas->options[2]['citations'][1]['verified'])->toBeFalse();
+
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('Not quite')
+        ->assertSee('Answer 0 is not what the text says')
+        ->assertSee('The right answer')
+        ->assertSee('not found in text')
+        ->assertSee('Next question');
+
+    // A second click on the same question is refused.
+    $this->post(route('discussions.answer', $discussion), ['choice' => 2])->assertStatus(409);
+});
+
+test('the next question is asked with the student\'s earlier choices in the conversation', function () {
+    $this->tutor->replies = [FakeTutor::reply(correct: 1), FakeTutor::reply('Q2')];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+
+    $this->post(route('discussions.answer', $discussion), ['choice' => 1]);
+    $this->post(route('discussions.next', $discussion))->assertRedirect(route('discussions.show', $discussion).'#q2');
+
+    $messages = $this->tutor->requests[1]['messages'];
+    expect($messages[1]['role'])->toBe('assistant');
+    expect($messages[1]['content'][0])->toBe(['type' => 'thinking', 'thinking' => '', 'signature' => 'sig-1']);
+    expect($messages[2]['content'])->toContain('I chose B: "Answer 1" (the right answer)')->toContain('question 2 of 5');
+
+    // Can't skip ahead while a question is open.
+    $this->post(route('discussions.next', $discussion))->assertStatus(409);
+});
+
+test('after five answers the part is finished with a score and pages to reread', function () {
+    $this->tutor->replies = array_map(fn ($i) => FakeTutor::reply("Q{$i}", correct: 0), range(1, Tutor::QUESTIONS));
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+
+    foreach (range(1, Tutor::QUESTIONS) as $i) {
+        $this->post(route('discussions.answer', $discussion), ['choice' => $i <= 3 ? 0 : 1]);
+        if ($i < Tutor::QUESTIONS) {
+            $this->post(route('discussions.next', $discussion));
+        }
+    }
+
+    $discussion->refresh()->load('turns');
+    expect($discussion->isFinished())->toBeTrue();
+    expect($discussion->score())->toBe(3);
+    expect($discussion->pagesToReread())->toBe(['p. 685']);
+    expect(count($this->tutor->requests))->toBe(Tutor::QUESTIONS);
+
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('3 of 5')
+        ->assertSee('Worth rereading: p. 685')
+        ->assertSee('Go on to arguments');
+    $this->post(route('discussions.next', $discussion))->assertStatus(409);
+});
+
+test('a malformed question from Bas is not saved', function () {
+    $bad = FakeTutor::reply();
+    $bad['options'][0]['correct'] = true; // two right answers
+    $this->tutor->replies = [$bad];
+
+    $this->actingAs($this->user)->from('/');
+    start()->assertRedirect('/')->assertSessionHas('error');
+    expect(Discussion::count())->toBe(0);
+});
+
+test('if Bas fails on the next question, the discussion stays as it was', function () {
+    $this->tutor->replies = [FakeTutor::reply(), new RuntimeException('Bas ran out of room mid-reply. Please try again.')];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.answer', $discussion), ['choice' => 1]);
+
+    $this->from(route('discussions.show', $discussion))
+        ->post(route('discussions.next', $discussion))
+        ->assertRedirect(route('discussions.show', $discussion))
+        ->assertSessionHas('error', 'Bas ran out of room mid-reply. Please try again.');
+
+    expect($discussion->turns()->count())->toBe(2);
+});
+
+test('a part can be ended early', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+
+    $this->post(route('discussions.finish', $discussion))->assertRedirect(route('discussions.show', $discussion));
+    expect($discussion->fresh()->isFinished())->toBeTrue();
+    $this->post(route('discussions.answer', $discussion), ['choice' => 1])->assertStatus(409);
+});
+
+test('readings without a transcription cannot be discussed', function () {
+    $this->actingAs($this->user);
+    start('dennett-1991')->assertNotFound();
+    start('no-such-reading')->assertNotFound();
+});
+
+test('discussions are private to their owner', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+
+    $other = User::factory()->create();
+    $this->actingAs($other)->get(route('discussions.show', $discussion))->assertNotFound();
+    $this->actingAs($other)->post(route('discussions.answer', $discussion), ['choice' => 1])->assertNotFound();
+    $this->actingAs($other)->post(route('discussions.next', $discussion))->assertNotFound();
+});
+
+test('past discussions are listed with their part', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start('woody-2015', 'arguments');
+
+    $this->get('/discussions')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Arguments');
+});
+
+test('discussions run on the user\'s own API key', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start();
+
+    expect($this->tutor->requests[0]['api_key'])->toBe('sk-ant-test-users-own-key');
+});
+
+test('without an API key, starting a discussion sends you to Settings', function () {
+    $this->user->forceFill(['anthropic_api_key' => null])->save();
+    config(['bas.anthropic.server_key' => null]);
+
+    $this->actingAs($this->user)->get('/')->assertSee('Add your key');
+    start()->assertRedirect(route('settings'))->assertSessionHas('error');
+
+    expect(Discussion::count())->toBe(0);
+    expect($this->tutor->requests)->toBe([]);
+});
+
+test('a key Anthropic rejects mid-discussion points to Settings', function () {
+    $this->tutor->replies = [FakeTutor::reply(), new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.')];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.answer', $discussion), ['choice' => 1]);
+
+    $this->from(route('discussions.show', $discussion))
+        ->post(route('discussions.next', $discussion))
+        ->assertRedirect(route('discussions.show', $discussion))
+        ->assertSessionHas('error', 'Anthropic did not accept your API key. Check it in Settings.');
+});
+
+test('a discussion from the free-text version still opens', function () {
+    $discussion = $this->user->discussions()->create(['reading_slug' => 'hempel-1962', 'part' => 'terms']);
+    $discussion->turns()->create(['role' => Turn::BAS, 'body' => '', 'question' => 'What is Hempel\'s main claim?']);
+
+    $this->actingAs($this->user)->get(route('discussions.show', $discussion))
+        ->assertOk()
+        ->assertSee('What is Hempel&#039;s main claim?', false)
+        ->assertSee('earlier version of Bas');
+});
