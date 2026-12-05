@@ -62,6 +62,7 @@ class Tutor
             throw new RuntimeException('This part is already finished.');
         }
         $free = $discussion->mode === 'free';
+        $open = $discussion->isOpenEnded();
 
         $user = $discussion->user;
         $key = $user->apiKeyForRequest() ?? throw new MissingApiKey(
@@ -75,7 +76,7 @@ class Tutor
                 'api_key' => $key['key'],
                 'system' => $this->system($reading),
                 'messages' => $this->messages($discussion),
-                'schema' => $free ? self::freeSchema() : self::schema(),
+                'schema' => $open ? self::answerSchema() : ($free ? self::freeSchema() : self::schema()),
             ]);
         } catch (MissingApiKey $e) {
             if ($key['source'] === 'server') {
@@ -93,6 +94,19 @@ class Tutor
 
         $data = json_decode($result['text'], true);
         $usage = ['content_blocks' => $result['blocks'], 'usage' => $result['usage'], 'key_source' => $key['source'], 'cost_usd' => $cost];
+
+        if ($open) {
+            if (! is_array($data) || blank($data['answer'] ?? null)) {
+                throw new RuntimeException('Bas wrote an answer that did not come out right. Please try again.');
+            }
+
+            return $discussion->turns()->create([
+                'role' => Turn::BAS,
+                'body' => trim($data['answer']),
+                'citations' => $this->checkCitations($reading, $data['citations'] ?? []),
+                'question' => '',
+            ] + $usage);
+        }
 
         if ($free) {
             return $this->freeTurn($discussion, $reading, $data, $usage);
@@ -124,13 +138,11 @@ class Tutor
     private function freeTurn(Discussion $discussion, Reading $reading, mixed $data, array $usage): Turn
     {
         $answer = $discussion->turns->last()?->role === Turn::STUDENT ? $discussion->turns->last() : null;
-        $open = $discussion->isOpenEnded();
-        $last = ! $open && $discussion->questionCount() >= self::QUESTIONS;
-        $verdict = $open ? null : ($data['verdict'] ?? null);
+        $last = $discussion->questionCount() >= self::QUESTIONS;
+        $verdict = $data['verdict'] ?? null;
 
         if (! is_array($data)
-            || ($answer && blank($data['feedback'] ?? null))
-            || ($answer && ! $open && ! in_array($verdict, ['right', 'partly', 'wrong'], true))
+            || ($answer && (! in_array($verdict, ['right', 'partly', 'wrong'], true) || blank($data['feedback'] ?? null)))
             || (! $last && blank($data['question'] ?? null))) {
             throw new RuntimeException('Bas wrote a reply that did not come out right. Please try again.');
         }
@@ -143,7 +155,7 @@ class Tutor
         ] + $usage);
 
         if ($answer) {
-            $answer->update($open ? [] : ['verdict' => $verdict, 'correct' => $verdict === 'right']);
+            $answer->update(['verdict' => $verdict, 'correct' => $verdict === 'right']);
         }
         if ($last) {
             $discussion->forceFill(['finished_at' => now()])->save();
@@ -262,11 +274,17 @@ class Tutor
         $level = $discussion->level ?? 'medium';
         $mode = $discussion->mode ?? 'choice';
         $n = self::QUESTIONS;
-        $open = $discussion->isOpenEnded();
+        if ($discussion->isOpenEnded()) {
+            // The student asks, Bas answers: one user message per question.
+            return $discussion->turns->map(fn (Turn $turn, int $i) => $turn->role === Turn::BAS
+                ? ['role' => 'assistant', 'content' => $turn->content_blocks]
+                : ['role' => 'user', 'content' => ($i === 0 ? "<part>discussion</part>\n\n" : '')."<question>\n{$turn->body}\n</question>"]
+            )->values()->all();
+        }
+
         $messages = [[
             'role' => 'user',
-            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\n"
-                .($open ? 'I have read the text. Please open the discussion with your first question.' : "I have read the text. Please ask question 1 of {$n}."),
+            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\nI have read the text. Please ask question 1 of {$n}.",
         ]];
 
         $asked = 0;
@@ -274,12 +292,6 @@ class Tutor
             if ($turn->role === Turn::BAS) {
                 $messages[] = ['role' => 'assistant', 'content' => $turn->content_blocks];
                 $asked += filled($turn->question) ? 1 : 0;
-
-                continue;
-            }
-
-            if ($open) {
-                $messages[] = ['role' => 'user', 'content' => "My reply:\n\n<reply>\n{$turn->body}\n</reply>\n\nPlease respond and carry the discussion on."];
 
                 continue;
             }
@@ -302,6 +314,20 @@ class Tutor
         }
 
         return $messages;
+    }
+
+    /** Free discussion: Bas answers the student's question from the text. */
+    public static function answerSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'answer' => ['type' => 'string', 'description' => 'Your answer to the student\'s question, from the text alone, citing pages inline as (p. 123). Plain prose, as long as the question needs (usually one to three short paragraphs). If the text does not settle the question, say so.'],
+                'citations' => self::citationsSchema(),
+            ],
+            'required' => ['answer', 'citations'],
+            'additionalProperties' => false,
+        ];
     }
 
     /** Free answers: assess the last answer and ask the next question, in one reply. */
@@ -381,7 +407,7 @@ class Tutor
 
         <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, {$n} steps. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
 
-        <part>discussion</part>: a free discussion of the text, Socratic in style, always in free mode, with no fixed number of questions and no verdicts (always give the verdict "none"). Open with one question about something central to the text. After that, each reply responds to what the student just wrote, in `feedback`: take up their point, press on what is unclear or doubtful, and set it against what the text says, with block quotations as described under "Explaining each answer". Then ask one question that carries the discussion on, following where the student is taking it as long as it stays with this text; bring it back to the text if it drifts. The student may raise their own points or ask you something. Don't answer for them: point them to the passage that bears on it, quoted, and ask a question that helps them work it out. The discussion goes on until the student ends it, so always ask a next question.
+        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it strictly from this text: what the author says, means or argues, where, and how it fits the rest of the text. Back every claim with generous block quotations as described under "Explaining each answer", and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, or for your own view), say so plainly, say what the text does say that comes nearest, and don't speculate or fill the gap from elsewhere. If a question rests on a misreading, say so and show the passage. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
 
         The first message also names a level, which sets how hard the questions are:
 

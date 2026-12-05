@@ -23,9 +23,7 @@
         @php($n++)
         <div class="bas-msg is-bas" id="q{{ $n }}">
             <div class="bas-bubble">
-                @unless ($discussion->isOpenEnded())
-                    <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
-                @endunless
+                <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
                 <div class="bas-prose bas-math">{{ $turn->question }}</div>
             </div>
         </div>
@@ -37,7 +35,7 @@
         class="bas-compose" x-data="{ busy: false, text: '' }" @submit="busy = true">
         @csrf
         <textarea name="answer" rows="4" x-model="text" required maxlength="5000" aria-label="Your answer"
-            placeholder="{{ $discussion->isOpenEnded() ? 'Your reply, a point of your own, or a question…' : 'Your answer, in your own words…' }}"
+            placeholder="Your answer, in your own words…"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta">⌘/Ctrl + Enter to send</span>

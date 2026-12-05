@@ -14,13 +14,14 @@ Alpine.data('basThinking', (pages, kind) => ({
             first: ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`],
             next: ['Thinking about what to ask next…'],
             assess: ['Reading your answer…', () => `Checking it against ${page()}…`, 'Finding the passage that settles it…'],
+            answer: ['Reading your question…', () => `Looking for it on ${page()}…`, 'Finding the passages that answer it…'],
         }[kind] ?? [];
         const steps = [
             ...opening,
             () => `Rereading ${page()}…`,
             () => `Hunting for the exact words on ${page()}…`,
             () => `Checking a quotation against ${page()}…`,
-            kind === 'assess' ? 'Writing the next question…' : 'Explaining why each answer is right or wrong…',
+            { assess: 'Writing the next question…', answer: 'Writing the answer…' }[kind] ?? 'Explaining why each answer is right or wrong…',
             'Almost there…',
         ];
         let i = 0;

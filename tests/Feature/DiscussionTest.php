@@ -387,35 +387,41 @@ test('an empty free answer is refused', function () {
     expect($discussion->turns()->count())->toBe(1);
 });
 
-test('a free discussion goes on past five questions, has no score, and ends when the student ends it', function () {
+test('in a free discussion the student asks and Bas answers from the text, as long as they like, with no score', function () {
     $n = Tutor::QUESTIONS + 2;
-    $this->tutor->replies = [
-        FakeTutor::freeReply(question: 'Q1'),
-        ...array_map(fn ($i) => FakeTutor::freeReply('right', "Reply {$i} (p. 686).", 'Q'.($i + 1)), range(1, $n)),
-    ];
-    // Answers are always free text, whatever the form says.
+    $this->tutor->replies = array_map(fn ($i) => ['answer' => "Answer {$i} (p. 686).", 'citations' => [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']]], range(1, $n));
+    // Answers are free text and the level doesn't apply, whatever the form says.
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'discussion', 'mode' => 'choice']);
     $discussion = Discussion::sole();
     expect($discussion->mode)->toBe('free')->and($discussion->isOpenEnded())->toBeTrue();
 
-    $this->postJson(route('discussions.next', $discussion))->assertOk()
-        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Q1') && ! str_contains($html, 'Question 1 of'));
-    expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<part>discussion</part>')->toContain('open the discussion');
+    // Nothing to ask Bas for until the student asks.
+    $discussion->load('turns');
+    expect($discussion->awaitingQuestion())->toBeFalse()->and($discussion->canAsk())->toBeTrue();
+    $this->get(route('discussions.show', $discussion))->assertSee('Ask me anything about this text')->assertSee('data-pending="0"', false);
+    $this->postJson(route('discussions.next', $discussion))->assertStatus(409);
+    expect($this->tutor->requests)->toBe([]);
 
     foreach (range(1, $n) as $i) {
-        $this->postJson(route('discussions.answer', $discussion), ['answer' => "Thought {$i}"])->assertOk();
-        $this->postJson(route('discussions.next', $discussion))->assertOk();
+        $this->postJson(route('discussions.answer', $discussion), ['answer' => "Why {$i}?"])->assertOk()->assertJson(['pending' => true]);
+        $this->postJson(route('discussions.next', $discussion))->assertOk()
+            ->assertJsonPath('html', fn ($html) => str_contains($html, "Answer {$i}") && str_contains($html, '<mark>page 686</mark>'))
+            ->assertJsonPath('pending', false);
     }
 
+    expect($this->tutor->requests[0]['schema'])->toBe(Tutor::answerSchema());
+    expect($this->tutor->requests[0]['messages'])->toHaveCount(1);
+    expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<part>discussion</part>')->toContain('<question>')->toContain('Why 1?');
+    expect(end($this->tutor->requests)['messages'])->toHaveCount(2 * $n - 1);
+    expect(end($this->tutor->requests)['messages'][2 * $n - 2]['content'])->toBe("<question>\nWhy {$n}?\n</question>");
+
     $discussion->refresh()->load('turns');
-    expect($discussion->isFinished())->toBeFalse()
-        ->and($discussion->openQuestion()?->question)->toBe('Q'.($n + 1))
-        ->and($discussion->turns->where('role', Turn::STUDENT)->pluck('verdict')->filter()->all())->toBe([]);
-    expect(end($this->tutor->requests)['messages'][2 * $n]['content'])->toContain('<reply>')->toContain("Thought {$n}")->toContain('carry the discussion on');
+    expect($discussion->isFinished())->toBeFalse()->and($discussion->score())->toBe(0);
 
     $this->post(route('discussions.finish', $discussion));
     $this->get(route('discussions.show', $discussion))
-        ->assertSee('the end of this discussion')->assertDontSee('You got')->assertSee('Free discussion · Medium');
+        ->assertSee('the end of this discussion')->assertDontSee('You got')->assertSee('Free discussion')->assertDontSee('Free discussion · Medium');
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'One more?'])->assertStatus(409);
 });
 
 test('the setup page offers a free discussion', function () {

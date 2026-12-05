@@ -53,7 +53,7 @@ class Discussion extends Model
         return $this->mode === 'free';
     }
 
-    /** A free discussion: free answers, no question count, no score; it ends when the student ends it. */
+    /** A free discussion: the student asks, Bas answers from the text; no count, no score, ends when the student ends it. */
     public function isOpenEnded(): bool
     {
         return $this->part === 'discussion';
@@ -64,7 +64,7 @@ class Discussion extends Model
     {
         return implode(' · ', array_filter([
             $this->partLabel(),
-            $this->levelLabel(),
+            $this->isOpenEnded() ? null : $this->levelLabel(),
             $this->isOpenEnded() ? null : $this->modeLabel(),
         ]));
     }
@@ -93,12 +93,17 @@ class Discussion extends Model
 
     /**
      * Waiting on Bas (shown as a typing indicator): for the next question,
-     * or, with free answers, for his assessment of the last answer.
+     * with free answers for his assessment of the last answer, and in a free
+     * discussion for his answer to the student's question.
      */
     public function awaitingQuestion(): bool
     {
         if ($this->isFinished() || $this->openQuestion() !== null) {
             return false;
+        }
+
+        if ($this->isOpenEnded()) {
+            return $this->turns->last()?->role === Turn::STUDENT;
         }
 
         return $this->isFree()
@@ -112,6 +117,12 @@ class Discussion extends Model
         $last = $this->turns->last();
 
         return $last?->role === Turn::BAS && filled($last->question) ? $last : null;
+    }
+
+    /** In a free discussion: Bas has answered (or not been asked yet), so the student can ask. */
+    public function canAsk(): bool
+    {
+        return $this->isOpenEnded() && ! $this->isFinished() && ! $this->awaitingQuestion();
     }
 
     public function partlyCount(): int

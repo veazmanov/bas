@@ -78,6 +78,17 @@ class DiscussionController extends Controller
         $discussion->load('turns');
         abort_if($discussion->isFinished(), 409);
 
+        if ($discussion->isOpenEnded()) {
+            // The student's question; Bas answers it on the next call.
+            abort_unless($discussion->canAsk(), 409);
+            $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text]);
+
+            return $request->expectsJson()
+                ? $this->chatResponse($discussion)
+                : redirect()->route('discussions.show', $discussion);
+        }
+
         $question = $discussion->openQuestion() ?? abort(409);
 
         if ($discussion->isFree()) {

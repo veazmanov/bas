@@ -5,7 +5,9 @@
 @php($author = $discussion->reading()?->author)
 
 <div class="bas-chat" id="bas-chat" data-pending="{{ $discussion->awaitingQuestion() ? '1' : '0' }}">
-    @if ($discussion->isFree())
+    @if ($discussion->isOpenEnded())
+        @include('discussions.chat-ask')
+    @elseif ($discussion->isFree())
         @include('discussions.chat-free')
     @else
     @foreach ($turns as $i => $turn)
@@ -73,7 +75,7 @@
         {{-- Bas is typing: the page asks for the next question and swaps it in. --}}
         <div class="bas-msg is-bas" id="bas-typing">
             <div class="bas-bubble bas-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-            @include('partials.thinking', ['pages' => $pages, 'kind' => $turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next')])
+            @include('partials.thinking', ['pages' => $pages, 'kind' => $discussion->isOpenEnded() ? 'answer' : ($turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next'))])
         </div>
     @endif
 
@@ -100,7 +102,7 @@
                             <input type="hidden" name="mode" value="{{ $discussion->isOpenEnded() ? 'free' : $discussion->mode }}">
                             <button type="submit" class="rp-btn {{ $part === $discussion->part ? '' : 'rp-btn-solid' }}" x-bind:disabled="busy">
                                 @if ($part === 'discussion')
-                                    {{ $part === $discussion->part ? 'Start a new discussion' : 'Discuss it freely' }}
+                                    {{ $part === $discussion->part ? 'Start a new discussion' : 'Ask Bas about it' }}
                                 @else
                                     {{ $part === $discussion->part ? 'New questions on '.strtolower($label) : 'Go on to '.strtolower($label) }}
                                 @endif

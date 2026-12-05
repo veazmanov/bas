@@ -29,11 +29,11 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
 - Each reading has two parts, each its own discussion of five questions
   (`Tutor::QUESTIONS`): **Terms** (what the author means by their key terms
   and distinctions) and **Arguments** (the argumentative moves, in order).
-- **Free discussion** is a third option: free text only, no question count
-  and no score. Bas responds to what you write with quoted passages and
-  asks the next question, following where you take it, until you end it.
-  Asked something, he points to the passage and asks a question back
-  rather than answering for you.
+- **Free discussion** is a third option, the other way round: you ask Bas
+  questions about the text and he answers from it alone, with block
+  quotations, saying so when the text doesn't settle it
+  (`Tutor::answerSchema()`). No level, no answer type, no count, no score;
+  it ends when you end it.
 - Starting a part opens the chat at once; the page then asks for each
   question in the background (`POST /discussions/{id}/next`, guarded by a
   cache lock so a reload or second tab never asks twice). Right after an

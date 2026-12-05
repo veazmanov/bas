@@ -11,7 +11,7 @@
             ['part', 'Part', \App\Bas\Tutor::PARTS, 'terms', [
                 'terms' => "What the author means by their key words and distinctions.",
                 'arguments' => "What the author is doing, step by step.",
-                'discussion' => "An open conversation about the text, for as long as you like. No score.",
+                'discussion' => "You ask Bas about the text; he answers from it, with the pages. No score.",
             ]],
             ['level', 'Level', \App\Bas\Tutor::LEVELS, 'medium', [
                 'easy' => "What the text says.",
@@ -24,7 +24,7 @@
             ]],
         ])
         @foreach ($choices as [$name, $legend, $options, $default, $hints])
-            <fieldset class="bas-setup-row" @if ($name === 'mode') x-show="part !== 'discussion'" @endif>
+            <fieldset class="bas-setup-row" @if ($name !== 'part') x-show="part !== 'discussion'" @endif>
                 <legend class="bas-setup-label">{{ $legend }}</legend>
                 <div class="bas-choices">
                     @foreach ($options as $value => $label)
@@ -39,7 +39,7 @@
         @endforeach
 
         <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments are {{ \App\Bas\Tutor::QUESTIONS }} questions each, and every explanation points you to the page.</p>
-        <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>You write freely; Bas responds with the text, quoted, and asks the next question. End it whenever you like.</p>
+        <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>Ask whatever you like about the text. Bas answers from the text alone, quoting the passages, and says so when the text doesn't settle it.</p>
         <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>
     </form>
 </x-app-layout>

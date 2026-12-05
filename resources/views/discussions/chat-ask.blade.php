@@ -1,0 +1,35 @@
+{{-- Free discussion: the student asks, Bas answers from the text. --}}
+<div class="bas-msg is-bas">
+    <div class="bas-bubble">
+        <div class="bas-prose">Ask me anything about this text. I'll answer from the text alone, with the passages and pages, and tell you when it doesn't settle the question.</div>
+    </div>
+</div>
+
+@foreach ($turns as $turn)
+    @if ($turn->role === \App\Models\Turn::STUDENT)
+        <div class="bas-msg is-me">
+            <div class="bas-bubble bas-free-answer">{{ $turn->body }}</div>
+        </div>
+    @else
+        <div class="bas-msg is-bas">
+            <div class="bas-bubble bas-feedback is-plain">
+                <div class="bas-prose bas-math bas-free-answer">{{ $turn->body }}</div>
+                @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
+            </div>
+        </div>
+    @endif
+@endforeach
+
+@if ($discussion->canAsk())
+    <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
+        class="bas-compose" x-data="{ busy: false, text: '' }" @submit="busy = true">
+        @csrf
+        <textarea name="answer" rows="3" x-model="text" required maxlength="5000" aria-label="Your question"
+            placeholder="{{ $turns->isEmpty() ? 'Ask Bas about the text…' : 'Ask a follow-up, or something new…' }}"
+            @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
+        <div class="flex items-center justify-between gap-3">
+            <span class="bas-meta">⌘/Ctrl + Enter to send</span>
+            <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+        </div>
+    </form>
+@endif
