@@ -24,5 +24,6 @@ php artisan route:cache
 php artisan view:cache
 
 # The web server (www-data) needs to write storage, the cache and the database.
-chgrp -R www-data storage bootstrap/cache database
-chmod -R g+w storage bootstrap/cache database
+# Files the web server created are already its own, so skip errors on those.
+chgrp -R www-data storage bootstrap/cache database 2>/dev/null || true
+chmod -R g+w storage bootstrap/cache database 2>/dev/null || true
