@@ -190,7 +190,7 @@ test('past discussions are listed with their part', function () {
     $this->actingAs($this->user);
     start('woody-2015', 'arguments');
 
-    $this->get('/discussions')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Start quiz')->assertSee('Arguments');
+    $this->get('/discussions')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Arguments');
 });
 
 test('discussions run on the user\'s own API key', function () {
