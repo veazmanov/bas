@@ -17,6 +17,11 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   Medium, the default: what the author is doing; Hard: how the pieces
   connect and what follows) and a part. The level goes to Bas in the first
   message and is described in the prompt (`Tutor::LEVELS`).
+- You also pick Multiple choice or Free answer (`Tutor::MODES`). With free
+  answers you type your own; one call then assesses it against the text
+  (right, partly or wrong, with block quotations) and asks the next
+  question (`Tutor::freeSchema()`). Answering is free; the assessment is
+  the wait.
 - Each reading has two parts, each its own discussion of five questions
   (`Tutor::QUESTIONS`): **Terms** (what the author means by their key terms
   and distinctions) and **Arguments** (the argumentative moves, in order).

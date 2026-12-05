@@ -49,4 +49,15 @@ class FakeTutor extends Tutor
 
         return ['question' => $question, 'options' => $options];
     }
+
+    /** A free-answer reply: an assessment of the last answer (if any) and the next question (if any). */
+    public static function freeReply(string $verdict = 'none', string $feedback = '', string $question = 'What does Hempel mean by the explanandum?'): array
+    {
+        return [
+            'verdict' => $verdict,
+            'feedback' => $feedback,
+            'citations' => $verdict === 'none' ? [] : [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']],
+            'question' => $question,
+        ];
+    }
 }

@@ -15,7 +15,7 @@
                 @foreach ($recent as $d)
                     @php($r = $d->reading())
                     <li>
-                        <a href="{{ route('discussions.show', $d) }}">{{ $r?->author }} ({{ $r?->year }}), <em>{{ $r?->title }}</em> · {{ $d->partLabel() }} · {{ $d->levelLabel() }}</a>
+                        <a href="{{ route('discussions.show', $d) }}">{{ $r?->author }} ({{ $r?->year }}), <em>{{ $r?->title }}</em> · {{ $d->partLabel() }} · {{ $d->levelLabel() }}{{ $d->isFree() ? ' · Free answer' : '' }}</a>
                         <span class="bas-meta">{{ $d->created_at->format('j M, H:i') }} · {{ $d->isFinished() ? 'finished, '.$d->score().' right' : 'in progress' }}</span>
                     </li>
                 @endforeach
@@ -32,7 +32,7 @@
                         <div class="bas-ref">{!! $reading->apaHtml() !!}</div>
                         <div class="mt-2 flex items-center gap-3">
                             @if ($reading->isAvailable())
-                                <div class="flex flex-wrap items-center gap-2" x-data="{ busy: false, open: false, level: 'medium' }">
+                                <div class="flex flex-wrap items-center gap-2" x-data="{ busy: false, open: false, level: 'medium', mode: 'choice' }">
                                     <button type="button" class="rp-btn rp-btn-solid" x-show="!open" @click="open = true">Start quiz</button>
                                     <div class="bas-levels" x-show="open" x-cloak role="radiogroup" aria-label="Level">
                                         @foreach (\App\Bas\Tutor::LEVELS as $level => $label)
@@ -40,11 +40,18 @@
                                                 :class="{ 'is-on': level === '{{ $level }}' }" @click="level = '{{ $level }}'">{{ $label }}</button>
                                         @endforeach
                                     </div>
+                                    <div class="bas-levels" x-show="open" x-cloak role="radiogroup" aria-label="Answers">
+                                        @foreach (\App\Bas\Tutor::MODES as $mode => $label)
+                                            <button type="button" role="radio" :aria-checked="mode === '{{ $mode }}'"
+                                                :class="{ 'is-on': mode === '{{ $mode }}' }" @click="mode = '{{ $mode }}'">{{ $label }}</button>
+                                        @endforeach
+                                    </div>
                                     @foreach (\App\Bas\Tutor::PARTS as $part => $label)
                                         <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" @submit="busy = true" x-show="open" x-cloak>
                                             @csrf
                                             <input type="hidden" name="part" value="{{ $part }}">
                                             <input type="hidden" name="level" :value="level" value="medium">
+                                            <input type="hidden" name="mode" :value="mode" value="choice">
                                             <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">{{ $label }}</button>
                                         </form>
                                     @endforeach

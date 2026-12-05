@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'part', 'level', 'finished_at'];
+    protected $fillable = ['reading_slug', 'part', 'level', 'mode', 'finished_at'];
 
     protected function casts(): array
     {
@@ -40,7 +40,7 @@ class Discussion extends Model
 
     public function questionCount(): int
     {
-        return $this->turns->where('role', Turn::BAS)->count();
+        return $this->turns->where('role', Turn::BAS)->filter(fn (Turn $t) => filled($t->question))->count();
     }
 
     public function partLabel(): string
@@ -48,23 +48,47 @@ class Discussion extends Model
         return Tutor::PARTS[$this->part] ?? ucfirst($this->part);
     }
 
+    public function isFree(): bool
+    {
+        return $this->mode === 'free';
+    }
+
+    public function modeLabel(): string
+    {
+        return Tutor::MODES[$this->mode ?? 'choice'] ?? ucfirst($this->mode);
+    }
+
     public function levelLabel(): string
     {
         return Tutor::LEVELS[$this->level ?? 'medium'] ?? ucfirst($this->level);
     }
 
-    /** The question waiting for an answer, if the last turn is Bas's. */
-    /** Waiting for Bas to write the next question (shown as a typing indicator). */
+    /**
+     * Waiting on Bas (shown as a typing indicator): for the next question,
+     * or, with free answers, for his assessment of the last answer.
+     */
     public function awaitingQuestion(): bool
     {
-        return ! $this->isFinished() && $this->openQuestion() === null && $this->questionCount() < Tutor::QUESTIONS;
+        if ($this->isFinished() || $this->openQuestion() !== null) {
+            return false;
+        }
+
+        return $this->isFree()
+            ? $this->turns->isEmpty() || $this->turns->last()->role === Turn::STUDENT
+            : $this->questionCount() < Tutor::QUESTIONS;
     }
 
+    /** The question waiting for an answer, if the last turn is Bas's and asks one. */
     public function openQuestion(): ?Turn
     {
         $last = $this->turns->last();
 
-        return $last?->role === Turn::BAS ? $last : null;
+        return $last?->role === Turn::BAS && filled($last->question) ? $last : null;
+    }
+
+    public function partlyCount(): int
+    {
+        return $this->turns->where('role', Turn::STUDENT)->where('verdict', 'partly')->count();
     }
 
     public function score(): int
@@ -81,6 +105,25 @@ class Discussion extends Model
     {
         $pages = [];
         $turns = $this->turns->values();
+
+        if ($this->isFree()) {
+            // Bas's assessment follows each answer; take its pages unless the answer was right.
+            foreach ($turns as $i => $turn) {
+                $answer = $turns[$i - 1] ?? null;
+                if ($turn->role === Turn::BAS && $answer?->role === Turn::STUDENT && $answer->verdict !== 'right') {
+                    foreach ($turn->citations ?? [] as $c) {
+                        if ($c['verified']) {
+                            $pages[] = $c['page'];
+                        }
+                    }
+                }
+            }
+            $pages = array_values(array_unique($pages));
+            natsort($pages);
+
+            return array_values($pages);
+        }
+
         foreach ($turns as $i => $turn) {
             $answer = $turns[$i + 1] ?? null;
             if ($turn->role !== Turn::BAS || ! $answer || $answer->correct) {

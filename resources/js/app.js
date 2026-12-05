@@ -5,17 +5,22 @@ import 'katex/dist/katex.min.css';
 window.Alpine = Alpine;
 
 // What Bas is up to while a question is being written: rotating, page-specific status lines.
-Alpine.data('basThinking', (pages, first) => ({
+Alpine.data('basThinking', (pages, kind) => ({
     line: '',
     fading: false,
     init() {
         const page = () => pages.length ? pages[Math.floor(Math.random() * pages.length)] : 'the text';
+        const opening = {
+            first: ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`],
+            next: ['Thinking about what to ask next…'],
+            assess: ['Reading your answer…', () => `Checking it against ${page()}…`, 'Finding the passage that settles it…'],
+        }[kind] ?? [];
         const steps = [
-            ...(first ? ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`] : ['Thinking about what to ask next…']),
+            ...opening,
             () => `Rereading ${page()}…`,
             () => `Hunting for the exact words on ${page()}…`,
             () => `Checking a quotation against ${page()}…`,
-            'Explaining why each answer is right or wrong…',
+            kind === 'assess' ? 'Writing the next question…' : 'Explaining why each answer is right or wrong…',
             'Almost there…',
         ];
         let i = 0;

@@ -312,3 +312,53 @@ test('a part can be started at a level, which Bas is told and the page shows', f
     $this->post('/readings/hempel-1962/discussions', ['part' => 'terms']);
     expect(Discussion::latest('id')->first()->level)->toBe('medium');
 });
+
+test('free answers: the student writes, Bas assesses against the text and asks the next question in one reply', function () {
+    $this->tutor->replies = [
+        FakeTutor::freeReply(question: 'Q1'),
+        ...array_map(fn ($i) => FakeTutor::freeReply($i % 2 ? 'right' : 'partly', "Assessment {$i} (p. 686).", $i < Tutor::QUESTIONS ? 'Q'.($i + 1) : ''), range(1, Tutor::QUESTIONS)),
+    ];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'arguments', 'level' => 'easy', 'mode' => 'free']);
+    $discussion = Discussion::sole();
+    expect($discussion->mode)->toBe('free');
+
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Q1') && str_contains($html, 'Your answer, in your own words'));
+    expect($this->tutor->requests[0]['schema'])->toBe(Tutor::freeSchema());
+    expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<mode>free</mode>');
+
+    // Answering costs nothing by itself; the page then asks Bas to assess it.
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'It is the sentence describing what is explained.'])
+        ->assertOk()->assertJson(['pending' => true]);
+    expect(count($this->tutor->requests))->toBe(1);
+
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Assessment 1') && str_contains($html, '<mark>page 686</mark>') && str_contains($html, 'Q2'));
+    expect($this->tutor->requests[1]['messages'][2]['content'])
+        ->toContain('<answer>')->toContain('It is the sentence describing what is explained.')->toContain('question 2 of 5');
+    expect($discussion->turns()->where('role', Turn::STUDENT)->sole()->verdict)->toBe('right');
+
+    foreach (range(2, Tutor::QUESTIONS) as $i) {
+        $this->postJson(route('discussions.answer', $discussion), ['answer' => "Answer {$i}"]);
+        $this->postJson(route('discussions.next', $discussion))->assertOk();
+    }
+
+    $discussion->refresh()->load('turns');
+    expect($discussion->isFinished())->toBeTrue();
+    expect($this->tutor->requests[Tutor::QUESTIONS]['messages'][10]['content'])->toContain('That was the last question');
+    expect($discussion->score())->toBe(3);
+    expect($discussion->partlyCount())->toBe(2);
+    expect($discussion->pagesToReread())->toBe(['p. 686']);
+    $this->get(route('discussions.show', $discussion))->assertSee('3 of 5')->assertSee('and 2 partly')->assertSee('Free answer');
+    $this->postJson(route('discussions.next', $discussion))->assertStatus(409);
+});
+
+test('an empty free answer is refused', function () {
+    $this->tutor->replies = [FakeTutor::freeReply()];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/discussions', ['part' => 'terms', 'mode' => 'free']);
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.next', $discussion));
+
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => ''])->assertStatus(422);
+    expect($discussion->turns()->count())->toBe(1);
+});

@@ -36,6 +36,7 @@ class DiscussionController extends Controller
         $input = $request->validate([
             'part' => ['required', Rule::in(array_keys(Tutor::PARTS))],
             'level' => ['nullable', Rule::in(array_keys(Tutor::LEVELS))],
+            'mode' => ['nullable', Rule::in(array_keys(Tutor::MODES))],
         ]);
 
         if (! $request->user()->canDiscuss()) {
@@ -46,6 +47,7 @@ class DiscussionController extends Controller
             'reading_slug' => $slug,
             'part' => $input['part'],
             'level' => $input['level'] ?? 'medium',
+            'mode' => $input['mode'] ?? 'choice',
         ]);
 
         return redirect()->route('discussions.show', $discussion);
@@ -77,6 +79,17 @@ class DiscussionController extends Controller
         abort_if($discussion->isFinished(), 409);
 
         $question = $discussion->openQuestion() ?? abort(409);
+
+        if ($discussion->isFree()) {
+            // Bas assesses it on the next call (which also asks the next question).
+            $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text]);
+
+            return $request->expectsJson()
+                ? $this->chatResponse($discussion)
+                : redirect()->route('discussions.show', $discussion);
+        }
+
         $choice = (int) $request->validate([
             'choice' => ['required', 'integer', 'min:0', 'max:'.(count($question->options) - 1)],
         ])['choice'];

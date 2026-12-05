@@ -38,6 +38,11 @@ class Tutor
         'arguments' => 'Arguments',
     ];
 
+    public const MODES = [
+        'choice' => 'Multiple choice',
+        'free' => 'Free answer',
+    ];
+
     public const LEVELS = [
         'easy' => 'Easy',
         'medium' => 'Medium',
@@ -52,9 +57,10 @@ class Tutor
         $reading = $discussion->reading() ?? throw new RuntimeException('Unknown reading.');
         $discussion->load('turns');
 
-        if ($discussion->questionCount() >= self::QUESTIONS) {
+        if (! $discussion->awaitingQuestion()) {
             throw new RuntimeException('This part is already finished.');
         }
+        $free = $discussion->mode === 'free';
 
         $user = $discussion->user;
         $key = $user->apiKeyForRequest() ?? throw new MissingApiKey(
@@ -68,6 +74,7 @@ class Tutor
                 'api_key' => $key['key'],
                 'system' => $this->system($reading),
                 'messages' => $this->messages($discussion),
+                'schema' => $free ? self::freeSchema() : self::schema(),
             ]);
         } catch (MissingApiKey $e) {
             if ($key['source'] === 'server') {
@@ -84,6 +91,12 @@ class Tutor
         }
 
         $data = json_decode($result['text'], true);
+        $usage = ['content_blocks' => $result['blocks'], 'usage' => $result['usage'], 'key_source' => $key['source'], 'cost_usd' => $cost];
+
+        if ($free) {
+            return $this->freeTurn($discussion, $reading, $data, $usage);
+        }
+
         if (! is_array($data) || blank($data['question'] ?? null) || count($data['options'] ?? []) < 2
             || collect($data['options'])->where('correct', true)->count() !== 1) {
             throw new RuntimeException('Bas wrote a question that did not come out right. Please try again.');
@@ -93,22 +106,56 @@ class Tutor
             'text' => trim($o['text']),
             'correct' => (bool) $o['correct'],
             'feedback' => trim($o['feedback']),
-            'citations' => array_map(
-                fn (array $c) => $this->checker->check($reading, (string) $c['page'], trim((string) $c['quote']))
-                    + ['highlight' => trim((string) ($c['highlight'] ?? ''))],
-                $o['citations'] ?? [],
-            ),
+            'citations' => $this->checkCitations($reading, $o['citations'] ?? []),
         ], $data['options']);
 
         return $discussion->turns()->create([
             'role' => Turn::BAS,
             'question' => trim($data['question']),
             'options' => $options,
-            'content_blocks' => $result['blocks'],
-            'usage' => $result['usage'],
-            'key_source' => $key['source'],
-            'cost_usd' => $cost,
-        ]);
+        ] + $usage);
+    }
+
+    /**
+     * Free answers: one call assesses the student's last answer (if any)
+     * and asks the next question (unless that was the last one).
+     */
+    private function freeTurn(Discussion $discussion, Reading $reading, mixed $data, array $usage): Turn
+    {
+        $answer = $discussion->turns->last()?->role === Turn::STUDENT ? $discussion->turns->last() : null;
+        $last = $discussion->questionCount() >= self::QUESTIONS;
+        $verdict = $data['verdict'] ?? null;
+
+        if (! is_array($data)
+            || ($answer && (! in_array($verdict, ['right', 'partly', 'wrong'], true) || blank($data['feedback'] ?? null)))
+            || (! $last && blank($data['question'] ?? null))) {
+            throw new RuntimeException('Bas wrote a reply that did not come out right. Please try again.');
+        }
+
+        $turn = $discussion->turns()->create([
+            'role' => Turn::BAS,
+            'body' => $answer ? trim($data['feedback']) : '',
+            'citations' => $answer ? $this->checkCitations($reading, $data['citations'] ?? []) : [],
+            'question' => $last ? '' : trim($data['question']),
+        ] + $usage);
+
+        if ($answer) {
+            $answer->update(['verdict' => $verdict, 'correct' => $verdict === 'right']);
+        }
+        if ($last) {
+            $discussion->forceFill(['finished_at' => now()])->save();
+        }
+
+        return $turn;
+    }
+
+    private function checkCitations(Reading $reading, array $citations): array
+    {
+        return array_map(
+            fn (array $c) => $this->checker->check($reading, (string) $c['page'], trim((string) $c['quote']))
+                + ['highlight' => trim((string) ($c['highlight'] ?? ''))],
+            $citations,
+        );
     }
 
     /**
@@ -184,7 +231,7 @@ class Tutor
             messages: $request['messages'],
             outputConfig: [
                 'effort' => config('bas.anthropic.effort'),
-                'format' => ['type' => 'json_schema', 'schema' => self::schema()],
+                'format' => ['type' => 'json_schema', 'schema' => $request['schema'] ?? self::schema()],
             ],
         );
     }
@@ -205,22 +252,32 @@ class Tutor
         ];
     }
 
-    /** The discussion as API messages: Bas's turns replayed verbatim, the student's choices as user turns. */
+    /** The discussion as API messages: Bas's turns replayed verbatim, the student's answers as user turns. */
     private function messages(Discussion $discussion): array
     {
         $part = $discussion->part;
         $level = $discussion->level ?? 'medium';
+        $mode = $discussion->mode ?? 'choice';
         $n = self::QUESTIONS;
         $messages = [[
             'role' => 'user',
-            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n\nI have read the text. Please ask question 1 of {$n}.",
+            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\nI have read the text. Please ask question 1 of {$n}.",
         ]];
 
         $asked = 0;
         foreach ($discussion->turns as $turn) {
             if ($turn->role === Turn::BAS) {
                 $messages[] = ['role' => 'assistant', 'content' => $turn->content_blocks];
-                $asked++;
+                $asked += filled($turn->question) ? 1 : 0;
+
+                continue;
+            }
+
+            if ($mode === 'free') {
+                $then = $asked < $n
+                    ? 'Please assess it and ask question '.($asked + 1)." of {$n}."
+                    : 'Please assess it. That was the last question, so leave `question` empty.';
+                $messages[] = ['role' => 'user', 'content' => "My answer:\n\n<answer>\n{$turn->body}\n</answer>\n\n{$then}"];
 
                 continue;
             }
@@ -236,9 +293,25 @@ class Tutor
         return $messages;
     }
 
-    public static function schema(): array
+    /** Free answers: assess the last answer and ask the next question, in one reply. */
+    public static function freeSchema(): array
     {
-        $citations = [
+        return [
+            'type' => 'object',
+            'properties' => [
+                'verdict' => ['type' => 'string', 'enum' => ['none', 'right', 'partly', 'wrong'], 'description' => 'Your assessment of the answer just given; "none" before question 1.'],
+                'feedback' => ['type' => 'string', 'description' => 'Your response to the answer just given (empty before question 1): what it gets right, what it misses, what it says that the text does not, citing pages inline as (p. 123). Two to five sentences.'],
+                'citations' => self::citationsSchema(),
+                'question' => ['type' => 'string', 'description' => 'The next question, one or two sentences; empty after the last answer.'],
+            ],
+            'required' => ['verdict', 'feedback', 'citations', 'question'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    private static function citationsSchema(): array
+    {
+        return [
             'type' => 'array',
             'description' => 'The passages this explanation rests on, shown to the student as block quotations: verbatim from the text, with their page labels.',
             'items' => [
@@ -252,6 +325,12 @@ class Tutor
                 'additionalProperties' => false,
             ],
         ];
+
+    }
+
+    public static function schema(): array
+    {
+        $citations = self::citationsSchema();
 
         return [
             'type' => 'object',
@@ -298,6 +377,12 @@ class Tutor
         <level>medium</level>: what the author is doing. Ask what a term means in the author's use, or what a claim, example or objection is for. Wrong answers are plausible misreadings: the everyday sense of a term, a view the author mentions but rejects, a related term confused with this one.
 
         <level>hard</level>: how the pieces connect and what follows. Ask how two claims or terms relate, what a step depends on, what the author is committed to as a result, or why an alternative fails by the author's lights. Wrong answers are subtle distortions, close to the text but wrong in one respect (scope, direction of support, which premise does the work), and more than one may sound right at first; exactly one must be defensible from the text.
+
+        The first message also names a mode:
+
+        <mode>choice</mode>: multiple choice. Each reply is one question with four answers, as described below.
+
+        <mode>free</mode>: free answers. The student writes their own answer. Each reply first assesses the answer just given (before question 1 there is none: verdict "none", empty feedback, no citations), then asks the next question (after the last answer, leave the question empty). Ask questions that can be answered in a few sentences, at the part and level given. Assess the answer against the text, not against a model answer: in `feedback`, say what it gets right, what it misses, and anything it claims that the text does not say or contradicts, and give the verdict "right" (it captures the author's point, even if worded differently or briefly), "partly" (on the right track but missing or blurring something that matters) or "wrong". Read generously: judge what the student means, not their wording, and don't penalise a short answer that is correct. Back the assessment with block quotations as described under "Explaining each answer", even when the answer is right, so the student reads the passage in context. The four-answer rules below apply only to multiple choice.
 
         Writing a question
         - One question per turn, with exactly four answers, exactly one of them correct. Vary the position of the correct answer.

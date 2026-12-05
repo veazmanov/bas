@@ -5,6 +5,9 @@
 @php($author = $discussion->reading()?->author)
 
 <div class="bas-chat" id="bas-chat" data-pending="{{ $discussion->awaitingQuestion() ? '1' : '0' }}">
+    @if ($discussion->isFree())
+        @include('discussions.chat-free')
+    @else
     @foreach ($turns as $i => $turn)
         @continue($turn->role !== \App\Models\Turn::BAS)
         @php($n++)
@@ -64,12 +67,13 @@
             </div>
         @endif
     @endforeach
+    @endif
 
     @if ($discussion->awaitingQuestion())
         {{-- Bas is typing: the page asks for the next question and swaps it in. --}}
         <div class="bas-msg is-bas" id="bas-typing">
             <div class="bas-bubble bas-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-            @include('partials.thinking', ['pages' => $pages, 'first' => $n === 0])
+            @include('partials.thinking', ['pages' => $pages, 'kind' => $turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next')])
         </div>
     @endif
 
@@ -78,7 +82,7 @@
         <div class="bas-msg is-bas" id="bas-end">
             <div class="bas-bubble">
                 <div class="bas-prose">
-                    That's the end of this part. You got <strong>{{ $discussion->score() }} of {{ $answered }}</strong> right.
+                    That's the end of this part. You got <strong>{{ $discussion->score() }} of {{ $answered }}</strong> right@if ($discussion->isFree() && $discussion->partlyCount()), and {{ $discussion->partlyCount() }} partly@endif.
                     @if ($pages = $discussion->pagesToReread())
                         Worth rereading: {{ implode(', ', $pages) }}.
                     @endif
@@ -89,6 +93,7 @@
                             @csrf
                             <input type="hidden" name="part" value="{{ $part }}">
                             <input type="hidden" name="level" value="{{ $discussion->level }}">
+                            <input type="hidden" name="mode" value="{{ $discussion->mode }}">
                             <button type="submit" class="rp-btn {{ $part === $discussion->part ? '' : 'rp-btn-solid' }}" x-bind:disabled="busy">
                                 {{ $part === $discussion->part ? 'New questions on '.strtolower($label) : 'Go on to '.strtolower($label) }}
                             </button>
