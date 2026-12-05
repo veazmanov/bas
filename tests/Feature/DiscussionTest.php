@@ -289,7 +289,7 @@ test('a discussion from the free-text version still opens', function () {
 });
 
 test('every page links to the source code', function () {
-    $this->get('/login')->assertSee('https://github.com/veazmanov/ibid');
+    $this->get('/login')->assertSee('https://github.com/veazmanov/ibid')->assertSee('mailto:victor@azmanov.net', false);
     $this->actingAs($this->user)->get('/')->assertSee('https://github.com/veazmanov/ibid');
 });
 
