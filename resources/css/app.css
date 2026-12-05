@@ -527,3 +527,54 @@
     :root:not([data-theme="light"]) .bas-theme-icon-light { display: inline; }
     :root:not([data-theme="light"]) .bas-theme-icon-dark { display: none; }
 }
+
+/* Bas writing: a nib scribbles a line while status lines rotate. */
+.bas-thinking {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+.bas-quill {
+    width: 62px;
+    height: 12px;
+    overflow: visible;
+    flex: none;
+}
+.bas-scribble {
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: bas-scribble 2.4s ease-in-out infinite;
+}
+.bas-nib {
+    fill: var(--ink);
+    offset-path: path("M2 15 C 9 5, 15 21, 22 12 S 34 6, 40 14 S 52 20, 58 11 S 70 6, 76 14 S 88 19, 94 11 S 106 7, 112 14 L 122 12");
+    animation: bas-nib 2.4s ease-in-out infinite;
+}
+.bas-thinking-line {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.bas-thinking-line.is-fading {
+    opacity: 0;
+    transform: translateY(-3px);
+}
+@keyframes bas-scribble {
+    0% { stroke-dashoffset: 100; opacity: 1; }
+    75% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes bas-nib {
+    0% { offset-distance: 0%; opacity: 1; }
+    75% { offset-distance: 100%; opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bas-scribble { animation: none; stroke-dashoffset: 0; }
+    .bas-nib { animation: none; offset-distance: 100%; }
+    .bas-thinking-line { transition: none; }
+}

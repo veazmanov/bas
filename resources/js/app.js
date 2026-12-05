@@ -4,6 +4,42 @@ import 'katex/dist/katex.min.css';
 
 window.Alpine = Alpine;
 
+// What Bas is up to while a question is being written: rotating, page-specific status lines.
+Alpine.data('basThinking', (pages, first) => ({
+    line: '',
+    fading: false,
+    init() {
+        const page = () => pages.length ? pages[Math.floor(Math.random() * pages.length)] : 'the text';
+        const steps = [
+            ...(first ? ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`] : ['Thinking about your answer…']),
+            () => `Rereading ${page()}…`,
+            'Choosing what to ask next…',
+            () => `Hunting for the exact words on ${page()}…`,
+            'Making the wrong answers tempting…',
+            () => `Checking a quotation against ${page()}…`,
+            'Explaining why each answer is right or wrong…',
+            'Almost there…',
+        ];
+        let i = 0;
+        const show = () => {
+            const step = steps[Math.min(i, steps.length - 1)];
+            this.line = typeof step === 'function' ? step() : step;
+            i++;
+        };
+        show();
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.$watch('busy', (busy) => {
+            if (!busy || this.timer) return;
+            this.timer = setInterval(() => {
+                if (i >= steps.length) return; // stay on "Almost there…"
+                if (reduced) return show();
+                this.fading = true;
+                setTimeout(() => { show(); this.fading = false; }, 300);
+            }, 2600);
+        });
+    },
+}));
+
 Alpine.start();
 
 // Bas writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.

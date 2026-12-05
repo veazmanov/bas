@@ -92,7 +92,7 @@
                         </button>
                     </form>
                 @endforeach
-                <span class="bas-meta" x-show="busy" x-cloak>Bas is reading…</span>
+                @include('partials.thinking', ['pages' => array_keys($discussion->reading()?->pages() ?? []), 'first' => true])
             </div>
         </div>
     @else
@@ -102,8 +102,9 @@
                 @csrf
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy" autofocus>
                     <span x-show="!busy">Next question</span>
-                    <span x-show="busy" x-cloak>Bas is writing the next question…</span>
+                    <span x-show="busy" x-cloak>Writing…</span>
                 </button>
+                @include('partials.thinking', ['pages' => array_keys($discussion->reading()?->pages() ?? []), 'first' => false])
             </form>
         @endif
 
