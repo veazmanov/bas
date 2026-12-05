@@ -22,7 +22,7 @@ address (`BAS_MAX_USERS`); after that only existing readers and admins
   pieces connect and what follows) and a part. Medium was dropped; older
   chats at that level keep it. The level goes to Ibid in the first
   message and is described in the prompt (`Tutor::LEVELS`).
-- You also pick Multiple choice or Free answer (`Tutor::MODES`). With free
+- You also pick Free answer (the default) or Multiple choice (`Tutor::MODES`). With free
   answers you type your own; one call then assesses it against the text
   (right, partly or wrong, with block quotations) and asks the next
   question (`Tutor::freeSchema()`). Answering is free; the assessment is

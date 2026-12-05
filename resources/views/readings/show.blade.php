@@ -22,7 +22,7 @@
                 'easy' => "What the text says.",
                 'hard' => "How the pieces connect, and what follows.",
             ]],
-            ['mode', 'Answers', \App\Bas\Tutor::MODES, 'choice', [
+            ['mode', 'Answers', \App\Bas\Tutor::MODES, 'free', [
                 'choice' => "Pick one of four answers.",
                 'free' => "Write your own; Ibid assesses it against the text.",
             ]],

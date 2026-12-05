@@ -48,7 +48,7 @@ class DiscussionController extends Controller
             'reading_slug' => $slug,
             'part' => $input['part'],
             'level' => array_key_exists($input['level'] ?? '', Tutor::LEVELS) ? $input['level'] : 'easy',
-            'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'choice'),
+            'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'free'),
         ]);
 
         return redirect()->route('discussions.show', $discussion);

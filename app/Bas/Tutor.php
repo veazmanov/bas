@@ -40,8 +40,8 @@ class Tutor
     ];
 
     public const MODES = [
-        'choice' => 'Multiple choice',
         'free' => 'Free answer',
+        'choice' => 'Multiple choice',
     ];
 
     /** Levels on offer. Older chats may be 'medium', which the prompt still describes. */

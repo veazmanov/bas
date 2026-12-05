@@ -18,7 +18,7 @@ beforeEach(function () {
 /** Start a part and have Ibid write question 1, as the page does. */
 function start(string $slug = 'hempel-1962', string $part = 'terms')
 {
-    $response = test()->post("/readings/{$slug}/chats", ['part' => $part]);
+    $response = test()->post("/readings/{$slug}/chats", ['part' => $part, 'mode' => 'choice']);
     $discussion = Discussion::latest('id')->first();
 
     return $discussion ? test()->post(route('discussions.next', $discussion)) : $response;
@@ -75,7 +75,7 @@ test('the home page lists the courses; a course page lists its readings by week,
 test('starting a part opens the chat at once; the page then has Ibid write question 1 with the whole text', function () {
     $this->tutor->replies = [FakeTutor::reply('What does Hempel mean by "explanans"?')];
 
-    $response = $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments']);
+    $response = $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'mode' => 'choice']);
 
     $discussion = Discussion::sole();
     $response->assertRedirect(route('discussions.show', $discussion));
@@ -101,7 +101,7 @@ test('starting a part opens the chat at once; the page then has Ibid write quest
 });
 
 test('an unknown part is refused', function () {
-    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'vibes'])->assertSessionHasErrors('part');
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'vibes', 'mode' => 'choice'])->assertSessionHasErrors('part');
     expect(Discussion::count())->toBe(0);
 });
 
@@ -188,7 +188,7 @@ test('a malformed question from Ibid is not saved', function () {
     $bad['options'][0]['correct'] = true; // two right answers
     $this->tutor->replies = [$bad];
 
-    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice']);
 
     $this->postJson(route('discussions.next', Discussion::sole()))->assertStatus(422)->assertJsonStructure(['error']);
     expect(Turn::count())->toBe(0);
@@ -324,7 +324,7 @@ test('answering from the page returns the updated chat, waiting on the next ques
 
 test('while Ibid is already writing, a second request waits instead of asking twice', function () {
     $this->tutor->replies = [FakeTutor::reply()];
-    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice']);
     $discussion = Discussion::sole();
 
     $lock = Cache::lock("discussion:{$discussion->id}:next", 300);
@@ -348,7 +348,7 @@ test('a part can be started at a level, which Ibid is told and the page shows', 
 
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'impossible'])->assertSessionHasErrors('level');
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms']);
-    expect(Discussion::latest('id')->first()->level)->toBe('easy');
+    expect(Discussion::latest('id')->first())->level->toBe('easy')->mode->toBe('free');
     // Older chats' "new questions" buttons still send medium: they start at Easy.
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'medium'])->assertSessionDoesntHaveErrors();
     expect(Discussion::latest('id')->first()->level)->toBe('easy');
@@ -454,7 +454,7 @@ test('the about page explains how Ibid works, to readers and to visitors who are
 });
 
 test('recent chats are in a sidebar on every page, and an ended chat with no answers shows no score', function () {
-    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments']);
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'mode' => 'choice']);
     $discussion = Discussion::sole();
     $this->post(route('discussions.finish', $discussion));
 
