@@ -18,7 +18,7 @@
 <body class="antialiased">
     <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0" style="background: var(--paper-card);">
         <div class="flex items-center gap-2 mb-6">
-            <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span><span class="bas-brand-tag">the HPS bot</span></span>
+            <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span><span class="bas-brand-tag">the HPS Chatbot</span></span>
         </div>
 
         <div class="w-full sm:max-w-sm px-6 py-8" style="background: var(--paper); border: 1px solid var(--line); border-radius: 8px;">

@@ -53,6 +53,7 @@ class ReadingLibrary
                 'title' => $c['title'],
                 'name' => $c['name'] ?? $c['title'],
                 'url' => $c['url'] ?? null,
+                'restricted' => (bool) ($c['restricted'] ?? false),
                 'weeks' => $this->byWeek($c['slug']),
             ]])
             ->filter(fn (array $c) => $c['weeks']->isNotEmpty());

@@ -13,6 +13,20 @@ return [
         explode(',', env('BAS_ADMIN_EMAILS', ''))
     ))),
 
+    // Courses marked "restricted" in readings.json open only for admins and
+    // the readers listed here; everyone else sees them greyed out.
+    // Format: "course=email,email;course=email".
+    'course_readers' => collect(explode(';', env('BAS_COURSE_READERS', '')))
+        ->filter(fn ($part) => str_contains($part, '='))
+        ->mapWithKeys(function ($part) {
+            [$course, $emails] = explode('=', $part, 2);
+
+            return [trim($course) => array_values(array_filter(array_map(
+                fn ($e) => strtolower(trim($e)), explode(',', $emails)
+            )))];
+        })
+        ->all(),
+
     'anthropic' => [
         // The owner's key. Each reader gets `free_credit_usd` of use on it, then
         // has to add their own key in Settings (stored encrypted per user).

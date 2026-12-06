@@ -82,6 +82,16 @@ class User extends Authenticatable
         return in_array(strtolower($email), config('bas.admin_emails'), true);
     }
 
+    /** May use this course's readings: open courses for all, restricted ones for admins and listed readers. */
+    public function canReadCourse(?array $course, string $slug): bool
+    {
+        if (! ($course['restricted'] ?? false) || $this->isAdmin()) {
+            return true;
+        }
+
+        return in_array(strtolower($this->email), config('bas.course_readers')[$slug] ?? [], true);
+    }
+
     /** Let in by an admin (or an admin). New sign-ups wait for this. */
     public function isApproved(): bool
     {

@@ -1,6 +1,6 @@
 <x-app-layout title="About">
     <h1 class="bas-h1">How Ibid works</h1>
-    <p class="bas-lede">Ibid, the HPS bot, is a reading partner for the required readings of History and Philosophy of Science courses. It helps you check that you understood a text, and it always sends you back to the page.</p>
+    <p class="bas-lede">Ibid, the HPS Chatbot, is a reading partner for the required readings of History and Philosophy of Science courses. It helps you check that you understood a text, and it always sends you back to the page.</p>
 
     <div class="bas-prose bas-about">
         <h2 class="bas-h2">What it knows</h2>

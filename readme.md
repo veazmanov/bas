@@ -1,4 +1,4 @@
-# Ibid, the HPS bot
+# Ibid, the HPS Chatbot
 
 Ibid is a reading partner for the Philosophy of Science 2 readings
 (https://notes.vjbe.net/4v5bf/). You pick a text and a part (Terms or

@@ -18,7 +18,12 @@ class ReadingController extends Controller
     /** One course: its readings by week. */
     public function course(string $course, ReadingLibrary $library): View
     {
-        return view('courses.show', ['course' => $library->courses()->get($course) ?? abort(404)]);
+        $data = $library->courses()->get($course) ?? abort(404);
+
+        return view('courses.show', [
+            'course' => $data,
+            'open' => request()->user()->canReadCourse($data, $course),
+        ]);
     }
 
     /** The chat setup page for one reading: part, level and answers. */
@@ -26,10 +31,12 @@ class ReadingController extends Controller
     {
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable() && ! $reading->hidden, 404);
+        $course = $library->courses()->get($reading->course);
+        abort_unless(request()->user()->canReadCourse($course, $reading->course), 403, 'This course is open to invited readers only.');
 
         return view('readings.show', [
             'reading' => $reading,
-            'course' => $library->courses()->get($reading->course),
+            'course' => $course,
         ]);
     }
 }

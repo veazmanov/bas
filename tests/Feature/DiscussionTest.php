@@ -608,3 +608,24 @@ test('free answers: an aside keeps the half-written answer and the open question
     $this->postJson(route('discussions.next', $discussion))->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, 'Right (p. 686).'));
     expect($discussion->refresh()->load('turns')->answers()->sole()->verdict)->toBe('right');
 });
+
+test('a restricted course is greyed out for other readers and opens only for admins and listed readers', function () {
+    config(['bas.course_readers' => ['hok-2' => ['invited@example.com']]]);
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
+
+    $this->actingAs($reader)->get('/')->assertSee('open to invited readers only');
+    $this->get(route('courses.show', 'hok-2'))->assertOk()
+        ->assertSee('Invited readers only')
+        ->assertDontSee(route('readings.show', 'raj-2007'));
+    $this->get(route('readings.show', 'raj-2007'))->assertForbidden();
+    $this->post(route('discussions.store', 'raj-2007'), ['part' => 'terms', 'level' => 'easy'])->assertForbidden();
+    $this->get(route('readings.show', 'hempel-1962'))->assertOk();
+
+    $this->actingAs($this->user)->get(route('readings.show', 'raj-2007'))->assertOk();
+
+    $invited = User::factory()->create(['email' => 'Invited@example.com', 'approved_at' => now()]);
+    $this->actingAs($invited)->get(route('courses.show', 'hok-2'))
+        ->assertDontSee('Invited readers only')
+        ->assertSee(route('readings.show', 'raj-2007'));
+    $this->get(route('readings.show', 'raj-2007'))->assertOk();
+});
