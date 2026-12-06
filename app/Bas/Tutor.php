@@ -445,7 +445,7 @@ class Tutor
 
         <level>medium</level>: what the author is doing. Ask what a term means in the author's use, or what a claim, example or objection is for. Wrong answers are plausible misreadings: the everyday sense of a term, a view the author mentions but rejects, a related term confused with this one.
 
-        <level>hard</level>: how the pieces connect and what follows. Ask how two claims or terms relate, what a step depends on, what the author is committed to as a result, or why an alternative fails by the author's lights. Wrong answers are subtle distortions, close to the text but wrong in one respect (scope, direction of support, which premise does the work), and more than one may sound right at first; exactly one must be defensible from the text.
+        <level>hard</level>: how the pieces of this text fit together. Ask how two claims or terms in the text relate, what a step depends on, what the author is committed to within the text, where a passage qualifies or strains against another, or why an alternative fails by the author's lights. Stay inside this one text: you have no other readings, so never ask how it bears on other authors, later debates or the rest of the course, and never ask what follows beyond what the text itself works out. Wrong answers are subtle distortions, close to the text but wrong in one respect (scope, direction of support, which premise does the work), and more than one may sound right at first; exactly one must be defensible from the text.
 
         The first message also names a mode:
 

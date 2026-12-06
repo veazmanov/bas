@@ -20,7 +20,7 @@
             ]],
             ['level', 'Level', \App\Bas\Tutor::LEVELS, 'easy', [
                 'easy' => "What the text says.",
-                'hard' => "How the pieces connect, and what follows.",
+                'hard' => "How the pieces of the text fit together.",
             ]],
             ['mode', 'Answers', \App\Bas\Tutor::MODES, 'free', [
                 'choice' => "Pick one of four answers.",
