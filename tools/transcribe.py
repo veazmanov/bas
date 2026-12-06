@@ -37,6 +37,11 @@ OUT = ROOT / "resources" / "readings" / "texts"
 # junk:   extra line patterns to drop for this source (running heads etc.)
 # first:  printed page number of the first logical page; None = manuscript,
 #         numbered from 1 by PDF page
+# numbers: instead of first/skip, the printed page number(s) on each PDF page,
+#         in order: a number, or for a spread a (left, right) pair; None for a
+#         page (or half) that is not part of the reading. PDF pages with no
+#         numbers are not even rendered. For excerpts that jump (a prologue and
+#         a chapter) and scans with duplicated or blank spreads.
 SOURCES = {
     "hempel-1962": dict(pdf="RQIR3UIQ", mode="ocr", split=True, first=684, skip=[1, 12]),
     "van-fraassen-1977": dict(pdf="HUNR6Q83", mode="ocr", split=False, first=142, skip=[1]),
@@ -52,6 +57,23 @@ SOURCES = {
     "ismael-2014": dict(pdf="HNM7I9HU", mode="text", split=False, first=None, skip=[]),  # manuscript, superseded
     "ismael-2018": dict(pdf="Y55E7MMM", mode="text", split=False, first=168, skip=[],
                         junk=[r"^C ausa l C on t e n t", r"^J e na n n I ?sm a e l$", r"^\d{3}$"]),
+
+    # History of Knowledge II (HOK II)
+    "secord-2024": dict(pdf="MMZSRP3U", mode="text", split=False, first=17, skip=[]),
+    "eskildsen-2008": dict(pdf="6LJQSRPM", mode="text", split=False, first=425, skip=[]),
+    "alder-2002": dict(pdf="TBFB4MIB", mode="ocr", split=True, numbers=[
+        None, (None, 1), (2, 3), (4, 5), (6, 7), (8, 9), (10, None),
+        *[(n, n + 1) for n in range(132, 168, 2)], (168, None)]),
+    "trouillot-2015": dict(pdf="LJJZDQ9T", mode="ocr", split=True, numbers=[
+        None, (None, 31), *[(n, n + 1) for n in range(32, 70, 2)]]),
+    "grafton-1999": dict(pdf="AKEQRFKM", mode="ocr", split=True, numbers=[
+        None, (None, 223), *[x for n in range(224, 236, 2) for x in ((n, n + 1), None)]]),
+    "said-2003": dict(pdf="NVJ888WU", mode="ocr", split=True, numbers=[
+        None, (None, 1), *[(n, n + 1) for n in range(2, 28, 2)], (28, None),
+        (None, 149), *[(n, n + 1) for n in range(150, 166, 2)], (166, None)]),
+    "raj-2007": dict(pdf="H5R5DH66", mode="ocr", split=True, numbers=[
+        None, (None, 139), *[(n, n + 1) for n in range(140, 158, 2)], (158, None),
+        (None, 223), *[(n, n + 1) for n in range(224, 234, 2)], (234, None)]),
 }
 
 # Lines that are download stamps, print-shop slugs and the like, never text.
@@ -70,6 +92,10 @@ JUNK = [
     re.compile(r"ProQuest Ebook Central"),  # ProQuest footer, three lines
     re.compile(r"^Created from \w+ on \d{4}-\d\d-\d\d"),
     re.compile(r"^The .+, edited by .+ Press,$"),
+    re.compile(r"Published online by Cambridge University Press"),
+    re.compile(r"^https://doi\.org/10\.1017/"),
+    re.compile(r"Cambridge Core terms of use|cambridge\.org/core/terms", re.I),
+    re.compile(r"^Downloaded from https?:/+(www\.)?cambridge\.org", re.I),
 ]
 
 
@@ -116,10 +142,17 @@ def ocr_image(png: Path) -> str:
     return run("tesseract", str(png), "-", "--psm", "3", "-l", "eng")
 
 
-def logical_pages(pdf: Path, cfg: dict, tmp: Path) -> list[str]:
+def logical_pages(pdf: Path, cfg: dict, tmp: Path) -> list[str | None]:
     n = int(re.search(r"Pages:\s+(\d+)", run("pdfinfo", str(pdf))).group(1))
-    pages: list[str] = []
+    pages: list[str | None] = []
+    wanted = cfg.get("numbers")
     for p in range(1, n + 1):
+        if wanted is not None:
+            want = wanted[p - 1] if p <= len(wanted) else None
+            halves = want if isinstance(want, tuple) else (want,)
+            if all(h is None for h in halves):
+                pages.extend([None] * (2 if cfg["split"] else 1))
+                continue
         if cfg["mode"] == "text":
             pages.append(run("pdftotext", "-f", str(p), "-l", str(p), str(pdf), "-"))
             continue
@@ -176,11 +209,18 @@ def transcribe(storage: Path, slug: str) -> None:
         pages = logical_pages(pdf, cfg, Path(t))
     out = []
     for i, raw in enumerate(pages, start=1):
-        if i in cfg["skip"]:
+        if i in cfg.get("skip", []) or raw is None:
             continue
-        number = None if cfg["first"] is None else cfg["first"] + i - 1
+        number = None if cfg.get("first") is None else cfg["first"] + i - 1
         label = f"ms. p. {i}" if number is None else f"p. {number}"
         out.append(f"=== {label} ===\n\n{clean(raw, number, cfg.get("junk", []))}\n")
+    if cfg.get("numbers") is not None:
+        out = []
+        flat = [x for w in cfg["numbers"] for x in (w if isinstance(w, tuple) else ((w, None) if cfg["split"] else (w,)))]
+        for raw, number in zip(pages, flat):
+            if raw is None or number is None:
+                continue
+            out.append(f"=== p. {number} ===\n\n{clean(raw, number, cfg.get("junk", []))}\n")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{slug}.txt").write_text("\n".join(out))
     print(f"{slug}: {len(out)} pages")

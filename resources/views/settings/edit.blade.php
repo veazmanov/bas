@@ -1,4 +1,6 @@
 <x-app-layout title="Settings">
+    <p class="bas-meta mb-6">Logged in as <strong>{{ $user->email }}</strong></p>
+
     <h1 class="bas-h1">Your Anthropic API key</h1>
     <p class="bas-lede">
         Ibid runs on Claude. Every reader gets some free use to try it out; after that, add your own Anthropic API key and chats are billed to your own Anthropic account.

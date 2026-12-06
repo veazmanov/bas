@@ -76,3 +76,7 @@ test('a saved key can be removed', function () {
 test('settings need a login', function () {
     $this->get('/settings')->assertRedirect(route('login'));
 });
+
+test('settings show the email you log in with', function () {
+    $this->actingAs($this->user)->get('/settings')->assertSee('Logged in as')->assertSee('admin@example.com');
+});
