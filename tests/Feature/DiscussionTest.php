@@ -603,6 +603,12 @@ test('free answers: an aside keeps the half-written answer and the open question
     $this->postJson(route('discussions.answer', $discussion), ['aside' => 1, 'answer' => 'What is an explanandum?'])->assertOk();
     $this->postJson(route('discussions.next', $discussion))->assertOk()
         ->assertJsonPath('html', fn ($html) => str_contains($html, 'Here is what the text says') && str_contains($html, 'half an answer') && str_contains($html, 'Q1'));
+    // The open question comes after the aside, right above the answer box; the export follows the same order.
+    $html = $this->get(route('discussions.show', $discussion))->getContent();
+    expect(strpos($html, 'Here is what the text says'))->toBeLessThan(strpos($html, 'Q1'));
+    $text = $this->get(route('discussions.export', $discussion))->getContent();
+    expect(strpos($text, 'YOU ASKED'))->toBeLessThan(strpos($text, 'QUESTION 1'))
+        ->and(strpos($text, 'Here is what the text says'))->toBeLessThan(strpos($text, 'QUESTION 1'));
 
     $this->postJson(route('discussions.answer', $discussion), ['answer' => 'My answer'])->assertOk();
     $this->postJson(route('discussions.next', $discussion))->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, 'Right (p. 686).'));

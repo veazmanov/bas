@@ -18,6 +18,47 @@ class Discussion extends Model
         return ['finished_at' => 'datetime'];
     }
 
+    /**
+     * The turns in reading order: [kind, turn] with kind body (Ibid's
+     * feedback), question, student or aside. A question that was open while
+     * the reader asked on the side is shown after those asides, just above
+     * where it is answered, rather than before them.
+     *
+     * @return list<array{0: string, 1: Turn}>
+     */
+    public function timeline(): array
+    {
+        $out = [];
+        $open = null;
+        foreach ($this->turns as $turn) {
+            if ($turn->aside) {
+                $out[] = ['aside', $turn];
+
+                continue;
+            }
+            if ($open) {
+                $out[] = ['question', $open];
+                $open = null;
+            }
+            if ($turn->role === Turn::STUDENT) {
+                $out[] = ['student', $turn];
+
+                continue;
+            }
+            if (filled($turn->body)) {
+                $out[] = ['body', $turn];
+            }
+            if (filled($turn->question)) {
+                $open = $turn;
+            }
+        }
+        if ($open) {
+            $out[] = ['question', $open];
+        }
+
+        return $out;
+    }
+
     /** The model this chat runs on: the one it started with. */
     public function modelId(): string
     {

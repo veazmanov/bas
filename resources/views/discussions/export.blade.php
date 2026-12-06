@@ -10,14 +10,13 @@ Chat with Ibid, the HPS Chatbot ({!! \App\Bas\Tutor::modelLabel($discussion->mod
 Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 
 @php($n = 0)
-@foreach ($discussion->turns as $t)
+@foreach ($discussion->timeline() as [$kind, $t])
 @if ($t->role === \App\Models\Turn::STUDENT)
 @php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite', 'unsure' => "didn't know yet"][$t->verdict] ?? $t->verdict) : (! $discussion->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))
 {!! $t->aside ? 'YOU ASKED' : 'YOU' !!}{!! $mark ? ' ('.$mark.')' : '' !!}:
 {!! $wrap($t->body) !!}
 
-@else
-@if (filled($t->body))
+@elseif ($kind !== 'question')
 IBID:
 {!! $wrap($t->body) !!}
 
@@ -25,8 +24,7 @@ IBID:
 {!! $quote($t->citations) !!}
 
 @endif
-@endif
-@if (filled($t->question))
+@else
 @php($n++)
 QUESTION {!! $n !!}:
 {!! $wrap($t->question) !!}
@@ -36,6 +34,5 @@ QUESTION {!! $n !!}:
 {!! $wrap($o['feedback'], '     ') !!}
 
 @endforeach
-@endif
 @endif
 @endforeach

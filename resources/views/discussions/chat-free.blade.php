@@ -1,19 +1,19 @@
 {{-- Free answers: Ibid asks, the student writes, Ibid assesses and asks the next question in the same reply. --}}
 @php($n = 0)
-@foreach ($turns as $i => $turn)
-    @if ($turn->aside)
+@foreach ($discussion->timeline() as [$kind, $turn])
+    @if ($kind === 'aside')
         @include('discussions.aside-turn')
         @continue
     @endif
-    @if ($turn->role === \App\Models\Turn::STUDENT)
+    @if ($kind === 'student')
         <div class="bas-msg is-me">
             <div class="bas-bubble bas-free-answer {{ $turn->isUnsure() ? 'is-unsure' : '' }}">{{ $turn->body }}</div>
         </div>
         @continue
     @endif
 
-    @if (filled($turn->body))
-        @php($verdict = $turns->slice(0, $i)->reject(fn ($t) => $t->aside)->last()?->verdict)
+    @if ($kind === 'body')
+        @php($verdict = $turns->filter(fn ($t) => $t->id < $turn->id && ! $t->aside)->last()?->verdict)
         @php($label = ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite', 'unsure' => "Let's look at it together"][$verdict] ?? 'Ibid')
         <div class="bas-msg is-bas">
             <div class="bas-bubble bas-feedback {{ ['right' => 'is-correct', 'partly' => 'is-partly', 'wrong' => 'is-wrong'][$verdict] ?? 'is-plain' }}">
@@ -24,7 +24,7 @@
         </div>
     @endif
 
-    @if (filled($turn->question))
+    @if ($kind === 'question')
         @php($n++)
         <div class="bas-msg is-bas" id="q{{ $n }}">
             <div class="bas-bubble">

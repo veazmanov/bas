@@ -16,6 +16,10 @@
         @php($n++)
         @php($answer = $quiz[$i + 1] ?? null)
 
+        {{-- Asked on the side while this question was open: shown before it, so the question sits right above its answers. --}}
+        @foreach ($turns->filter(fn ($t) => $t->aside && $t->id > $turn->id && ($answer === null || $t->id < $answer->id)) as $asideTurn)
+            @include('discussions.aside-turn', ['turn' => $asideTurn])
+        @endforeach
         {{-- Ibid asks --}}
         <div class="bas-msg is-bas" id="q{{ $n }}">
             <div class="bas-bubble">
@@ -23,10 +27,6 @@
                 <div class="bas-prose bas-math">{{ $turn->question }}</div>
             </div>
         </div>
-
-        @foreach ($turns->filter(fn ($t) => $t->aside && $t->id > $turn->id && ($answer === null || $t->id < $answer->id)) as $asideTurn)
-            @include('discussions.aside-turn', ['turn' => $asideTurn])
-        @endforeach
 
         @if (empty($turn->options))
             {{-- Asked by the earlier free-text version of Ibid: no set answers to show. --}}
