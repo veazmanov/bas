@@ -36,6 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/chats', [DiscussionController::class, 'index'])->name('discussions.index');
     Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
+    Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');
+    Route::put('/chats/{discussion}/draft', [DiscussionController::class, 'saveDraft'])->name('discussions.draft');
     Route::post('/chats/{discussion}/answers', [DiscussionController::class, 'answer'])
         ->name('discussions.answer');
     Route::post('/chats/{discussion}/next', [DiscussionController::class, 'next'])

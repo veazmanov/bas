@@ -1,0 +1,41 @@
+{{-- One chat as plain text (served as text/plain, so output is raw). --}}
+@php($r = $discussion->reading())
+@php($wrap = fn (string $s, string $indent = '') => $indent.str_replace("\n", "\n".$indent, wordwrap(trim($s), 76 - strlen($indent), "\n", false)))
+@php($quote = fn (array $cs) => collect($cs)->map(fn ($c) => $wrap('“'.trim(preg_replace('/\s+/', ' ', $c['quote'])).'” ('.$c['page'].(($c['verified'] ?? true) ? '' : ', not found in the text').')', '    '))->implode("\n\n"))
+{!! $r ? $r->author.' ('.$r->year.'), '.$r->title : $discussion->reading_slug !!}
+{!! $discussion->settingsLabel() !!}
+{!! $r ? strip_tags(str_replace('*', '', $r->apa)) : '' !!}
+
+Chat with Ibid, the HPS bot ({!! \App\Bas\Tutor::modelLabel() !!}), started {!! $discussion->created_at->format('j F Y, H:i') !!}, {!! $discussion->statusLabel() !!}.
+Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
+
+@php($n = 0)
+@foreach ($discussion->turns as $t)
+@if ($t->role === \App\Models\Turn::STUDENT)
+@php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite', 'unsure' => "didn't know yet"][$t->verdict] ?? $t->verdict) : (! $discussion->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))
+YOU{!! $mark ? ' ('.$mark.')' : '' !!}:
+{!! $wrap($t->body) !!}
+
+@else
+@if (filled($t->body))
+IBID:
+{!! $wrap($t->body) !!}
+
+@if ($t->citations)
+{!! $quote($t->citations) !!}
+
+@endif
+@endif
+@if (filled($t->question))
+@php($n++)
+QUESTION {!! $n !!}:
+{!! $wrap($t->question) !!}
+
+@foreach ($t->options ?? [] as $i => $o)
+{!! $wrap(chr(65 + $i).'. '.$o['text'].($o['correct'] ? '  [right answer]' : ''), '  ') !!}
+{!! $wrap($o['feedback'], '     ') !!}
+
+@endforeach
+@endif
+@endif
+@endforeach

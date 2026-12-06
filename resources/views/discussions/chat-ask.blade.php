@@ -22,13 +22,13 @@
 
 @if ($discussion->canAsk())
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
-        class="bas-compose" x-data="{ busy: false, text: '' }" @submit="busy = true">
+        class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
         <textarea name="answer" rows="3" x-model="text" required maxlength="5000" aria-label="Your question"
             placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
-            <span class="bas-meta">⌘/Ctrl + Enter to send</span>
+            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send</span>
             <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
         </div>
     </form>

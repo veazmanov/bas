@@ -73,8 +73,35 @@ class DiscussionController extends Controller
     }
 
     /** Record a click on one of the set answers. No API call: the feedback was written with the question. */
+    /** The chat as a plain-text file. */
+    public function export(Request $request, Discussion $discussion): \Illuminate\Http\Response
+    {
+        $this->authorizeOwner($request, $discussion);
+        $discussion->load('turns');
+        $name = 'ibid-'.$discussion->reading_slug.'-'.$discussion->part.'-'.$discussion->created_at->format('Y-m-d').'.txt';
+        $text = preg_replace("/\n{3,}/", "\n\n", view('discussions.export', ['discussion' => $discussion])->render());
+
+        return response(trim($text)."\n", 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Content-Disposition' => "attachment; filename=\"{$name}\"",
+        ]);
+    }
+
+    /** Saves what the reader is typing, so a refresh or another device doesn't lose it. */
+    public function saveDraft(Request $request, Discussion $discussion): JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        $draft = (string) $request->validate(['draft' => ['nullable', 'string', 'max:5000']])['draft'];
+        $discussion->forceFill(['draft' => trim($draft) === '' ? null : $draft])->save();
+
+        return response()->json(['saved' => true, 'saved_at' => now()->toIso8601String()]);
+    }
+
     public function answer(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
     {
+        // Whatever was being typed is being sent now.
+        $discussion->forceFill(['draft' => null])->save();
+
         $this->authorizeOwner($request, $discussion);
         $discussion->load('turns');
         abort_if($discussion->isFinished(), 409);

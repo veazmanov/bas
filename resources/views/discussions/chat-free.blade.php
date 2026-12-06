@@ -33,13 +33,13 @@
 
 @if ($discussion->openQuestion() && ! $discussion->isFinished())
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
-        class="bas-compose" x-data="{ busy: false, text: '' }" @submit="busy = true">
+        class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
         <textarea name="answer" rows="4" x-model="text" required maxlength="5000" aria-label="Your answer"
-            placeholder="Your answer, in your own words…"
+            placeholder="Your answer, in your own words. Take your time: what you write is saved as you go."
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
-            <span class="bas-meta">⌘/Ctrl + Enter to send</span>
+            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send</span>
             <div class="flex items-center gap-2">
                 <button type="submit" form="bas-dont-know" class="rp-btn" x-bind:disabled="busy">I don't know</button>
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Send</button>

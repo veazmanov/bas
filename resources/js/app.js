@@ -43,6 +43,76 @@ Alpine.data('basThinking', (pages, kind) => ({
     },
 }));
 
+// A chat's compose box: what the reader types is saved to the server as they
+// go (after a 1.5s pause, at least every 15s, and when the tab is hidden), with
+// a copy in localStorage for when the server can't be reached. The server
+// clears it when the answer or question is sent.
+Alpine.data('basDraft', (initial, url) => ({
+    text: initial,
+    busy: false,
+    saved: initial,
+    state: '',
+    changedAt: 0,
+    savedAt: 0,
+    key: 'ibid-draft:' + url,
+    init() {
+        try {
+            const local = localStorage.getItem(this.key);
+            if (local && local !== initial && local.length > initial.length) this.text = local;
+        } catch (e) {}
+        this.$watch('text', () => {
+            this.changedAt = Date.now();
+            try { localStorage.setItem(this.key, this.text); } catch (e) {}
+        });
+        this.timer = setInterval(() => {
+            if (this.text === this.saved || this.busy) return;
+            if (this.state === 'failed' && Date.now() - this.savedAt < 10000) return;
+            if (Date.now() - this.changedAt >= 1500 || Date.now() - this.savedAt >= 15000) this.save();
+        }, 1000);
+        this.onHide = () => { if (document.visibilityState === 'hidden') this.save(true); };
+        document.addEventListener('visibilitychange', this.onHide);
+    },
+    destroy() {
+        clearInterval(this.timer);
+        document.removeEventListener('visibilitychange', this.onHide);
+    },
+    save(leaving = false) {
+        if (this.text === this.saved || this.state === 'saving' || this.busy) return;
+        const text = this.text;
+        this.state = 'saving';
+        fetch(url, {
+            method: 'PUT',
+            keepalive: leaving && text.length < 60000,
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '',
+            },
+            body: JSON.stringify({ draft: text }),
+        })
+            .then((r) => { if (!r.ok) throw new Error(r.status); })
+            .then(() => {
+                this.saved = text;
+                this.state = 'saved';
+                if (this.text === text) try { localStorage.removeItem(this.key); } catch (e) {}
+            })
+            .catch(() => { this.state = 'failed'; })
+            .finally(() => { this.savedAt = Date.now(); });
+    },
+    sending() {
+        this.busy = true;
+        try { localStorage.removeItem(this.key); } catch (e) {}
+    },
+    status() {
+        if (this.text.trim() === '') return 'Saved as you type ·';
+        if (this.state === 'saving') return 'Saving… ·';
+        if (this.state === 'failed') return 'Not saved yet, retrying ·';
+        if (this.text === this.saved) return 'Saved ·';
+        return '';
+    },
+}));
+
 Alpine.start();
 
 // Ibid writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.

@@ -524,3 +524,36 @@ test('the chat shows which model Ibid runs on', function () {
 
     $this->get(route('discussions.show', Discussion::sole()))->assertSee('Claude Opus 5.5');
 });
+
+test('what the reader types is saved on the server, shown again on reload, and cleared when sent', function () {
+    $this->tutor->replies = [FakeTutor::freeReply(question: 'Q1')];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'free']);
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.next', $discussion));
+
+    $this->putJson(route('discussions.draft', $discussion), ['draft' => 'A long half-written answer'])->assertOk()->assertJson(['saved' => true]);
+    expect($discussion->refresh()->draft)->toBe('A long half-written answer');
+    $this->get(route('discussions.show', $discussion))->assertSee('A long half-written answer');
+
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'A long half-written answer, finished'])->assertOk();
+    expect($discussion->refresh()->draft)->toBeNull();
+
+    // Only the owner can save to it.
+    $this->actingAs(User::factory()->create())->putJson(route('discussions.draft', $discussion), ['draft' => 'x'])->assertNotFound();
+});
+
+test('a chat can be exported as plain text, by its owner only', function () {
+    $this->tutor->replies = [FakeTutor::reply(correct: 2)];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.answer', $discussion), ['choice' => 0]);
+
+    $response = $this->get(route('discussions.export', $discussion))->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=utf-8')
+        ->assertDownload();
+    expect($response->getContent())->toContain('QUESTION 1:')->toContain('YOU (not right):')->toContain('[right answer]')->not->toContain('<');
+    $this->get(route('discussions.show', $discussion))->assertSee('Export as text');
+
+    $this->actingAs(User::factory()->create())->get(route('discussions.export', $discussion))->assertNotFound();
+});

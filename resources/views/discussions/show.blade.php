@@ -12,6 +12,7 @@
             <span class="bas-part">{{ $discussion->settingsLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}
             · <span title="The model Ibid runs on">{{ \App\Bas\Tutor::modelLabel() }}</span>
+            · <a href="{{ route('discussions.export', $discussion) }}" class="bas-link">Export as text</a>
         </div>
     </div>
 
@@ -40,6 +41,7 @@
                 <button type="submit" class="bas-link">{{ $discussion->isOpenEnded() ? 'End the discussion' : 'End this part' }}</button>
             </form>
         @endunless
+        <a href="{{ route('discussions.export', $discussion) }}" class="bas-link">Export as text</a>
         <form method="POST" action="{{ route('discussions.destroy', $discussion) }}"
             onsubmit="return confirm('Delete this chat? This can\'t be undone.')">
             @csrf
