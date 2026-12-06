@@ -33,6 +33,32 @@ class Discussion extends Model
         return app(ReadingLibrary::class)->find($this->reading_slug);
     }
 
+    /** The quiz itself: every turn except questions asked on the side and their answers. */
+    public function quizTurns(): \Illuminate\Support\Collection
+    {
+        return $this->turns->reject(fn (Turn $t) => $t->aside)->values();
+    }
+
+    /** The reader's answers to quiz questions (not their questions on the side). */
+    public function answers(): \Illuminate\Support\Collection
+    {
+        return $this->turns->where('role', Turn::STUDENT)->reject(fn (Turn $t) => $t->aside);
+    }
+
+    /** The reader has asked a question on the side and Ibid hasn't answered it yet. */
+    public function asideWaiting(): bool
+    {
+        $last = $this->turns->last();
+
+        return $last?->role === Turn::STUDENT && $last->aside;
+    }
+
+    /** Mid-quiz, with a question open and nothing pending: the reader may step out and ask Ibid something. */
+    public function canAskAside(): bool
+    {
+        return ! $this->isOpenEnded() && ! $this->isFinished() && ! $this->awaitingQuestion() && $this->openQuestion() !== null;
+    }
+
     public function isFinished(): bool
     {
         return $this->finished_at !== null;
@@ -76,7 +102,7 @@ class Discussion extends Model
             return 'in progress';
         }
 
-        $answered = $this->turns->where('role', Turn::STUDENT)->count();
+        $answered = $this->answers()->count();
 
         return $this->isOpenEnded() || $answered === 0
             ? 'finished'
@@ -100,7 +126,13 @@ class Discussion extends Model
      */
     public function awaitingQuestion(): bool
     {
-        if ($this->isFinished() || $this->openQuestion() !== null) {
+        if ($this->isFinished()) {
+            return false;
+        }
+        if ($this->asideWaiting()) {
+            return true;
+        }
+        if ($this->openQuestion() !== null) {
             return false;
         }
 
@@ -109,14 +141,14 @@ class Discussion extends Model
         }
 
         return $this->isFree()
-            ? $this->turns->isEmpty() || $this->turns->last()->role === Turn::STUDENT
+            ? $this->quizTurns()->isEmpty() || $this->quizTurns()->last()->role === Turn::STUDENT
             : $this->questionCount() < Tutor::QUESTIONS;
     }
 
     /** The question waiting for an answer, if the last turn is Ibid's and asks one. */
     public function openQuestion(): ?Turn
     {
-        $last = $this->turns->last();
+        $last = $this->quizTurns()->last();
 
         return $last?->role === Turn::BAS && filled($last->question) ? $last : null;
     }
@@ -151,7 +183,7 @@ class Discussion extends Model
     public function pagesToReread(): array
     {
         $pages = [];
-        $turns = $this->turns->values();
+        $turns = $this->quizTurns();
 
         if ($this->isFree()) {
             // Ibid's assessment follows each answer; take its pages unless the answer was right.

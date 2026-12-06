@@ -1,0 +1,17 @@
+{{-- Step out of the quiz: ask Ibid about the text, then carry on with the open question. --}}
+@if ($discussion->canAskAside())
+    <div class="bas-aside" x-data="{ open: false, busy: false, text: '' }">
+        <button type="button" class="bas-link" x-show="!open" @click="open = true; $nextTick(() => $refs.aside.focus())">Ask Ibid something about the text first</button>
+        <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async class="bas-compose" x-show="open" x-cloak @submit="busy = true">
+            @csrf
+            <input type="hidden" name="aside" value="1">
+            <textarea name="answer" rows="3" x-ref="aside" x-model="text" required maxlength="5000" aria-label="Your question for Ibid"
+                placeholder="For example: show me every passage about the College of Fort William. The question above stays open."
+                @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
+            <div class="flex items-center justify-between gap-3">
+                <button type="button" class="bas-link" @click="open = false">Back to the quiz</button>
+                <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+            </div>
+        </form>
+    </div>
+@endif

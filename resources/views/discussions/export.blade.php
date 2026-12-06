@@ -13,7 +13,7 @@ Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 @foreach ($discussion->turns as $t)
 @if ($t->role === \App\Models\Turn::STUDENT)
 @php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite', 'unsure' => "didn't know yet"][$t->verdict] ?? $t->verdict) : (! $discussion->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))
-YOU{!! $mark ? ' ('.$mark.')' : '' !!}:
+{!! $t->aside ? 'YOU ASKED' : 'YOU' !!}{!! $mark ? ' ('.$mark.')' : '' !!}:
 {!! $wrap($t->body) !!}
 
 @else

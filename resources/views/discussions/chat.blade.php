@@ -10,10 +10,11 @@
     @elseif ($discussion->isFree())
         @include('discussions.chat-free')
     @else
-    @foreach ($turns as $i => $turn)
+    @php($quiz = $discussion->quizTurns())
+    @foreach ($quiz as $i => $turn)
         @continue($turn->role !== \App\Models\Turn::BAS)
         @php($n++)
-        @php($answer = $turns[$i + 1] ?? null)
+        @php($answer = $quiz[$i + 1] ?? null)
 
         {{-- Ibid asks --}}
         <div class="bas-msg is-bas" id="q{{ $n }}">
@@ -23,12 +24,18 @@
             </div>
         </div>
 
+        @foreach ($turns->filter(fn ($t) => $t->aside && $t->id > $turn->id && ($answer === null || $t->id < $answer->id)) as $asideTurn)
+            @include('discussions.aside-turn', ['turn' => $asideTurn])
+        @endforeach
+
         @if (empty($turn->options))
             {{-- Asked by the earlier free-text version of Ibid: no set answers to show. --}}
             @if ($answer?->body)
                 <div class="bas-msg is-me"><div class="bas-bubble">{{ $answer->body }}</div></div>
             @endif
             <p class="bas-meta">This question is from an earlier version of Ibid and can't be answered here. Start a new part from the readings page.</p>
+        @elseif ($answer === null && ! $discussion->isFinished() && $discussion->awaitingQuestion())
+            {{-- Ibid is answering a question asked on the side; the answers come back after. --}}
         @elseif ($answer === null && ! $discussion->isFinished())
             {{-- Unanswered: the answers are quick replies. --}}
             <div class="bas-replies" x-data="{ busy: false }">
@@ -93,18 +100,19 @@
             </div>
         @endif
     @endforeach
+    @include('discussions.aside-form')
     @endif
 
     @if ($discussion->awaitingQuestion())
         {{-- Ibid is typing: the page asks for the next question and swaps it in. --}}
         <div class="bas-msg is-bas" id="bas-typing">
             <div class="bas-bubble bas-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-            @include('partials.thinking', ['pages' => $pages, 'kind' => $discussion->isOpenEnded() ? 'answer' : ($turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next'))])
+            @include('partials.thinking', ['pages' => $pages, 'kind' => $discussion->isOpenEnded() || $discussion->asideWaiting() ? 'answer' : ($turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next'))])
         </div>
     @endif
 
     @if ($discussion->isFinished())
-        @php($answered = $turns->where('role', \App\Models\Turn::STUDENT)->count())
+        @php($answered = $discussion->answers()->count())
         <div class="bas-msg is-bas" id="bas-end">
             <div class="bas-bubble">
                 <div class="bas-prose">

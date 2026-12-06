@@ -848,3 +848,8 @@
     color: var(--ink-soft);
     border-style: dashed !important;
 }
+
+/* A question asked on the side, mid-quiz. */
+.bas-bubble.is-aside .bas-who { margin-bottom: 4px; }
+.bas-aside { margin-top: 12px; align-self: flex-end; width: min(88%, 640px); text-align: right; }
+.bas-aside .bas-compose { text-align: left; }

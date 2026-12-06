@@ -557,3 +557,54 @@ test('a chat can be exported as plain text, by its owner only', function () {
 
     $this->actingAs(User::factory()->create())->get(route('discussions.export', $discussion))->assertNotFound();
 });
+
+test('mid-quiz, the reader can step out, ask Ibid about the text, and carry on with the same question', function () {
+    $passage = [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']];
+    $this->tutor->replies = [
+        FakeTutor::reply(correct: 2),
+        ['answer' => 'Every passage on the college (p. 686).', 'citations' => $passage],
+        FakeTutor::reply('Q2', correct: 1),
+    ];
+    $this->actingAs($this->user);
+    start();
+    $discussion = Discussion::sole();
+    $this->get(route('discussions.show', $discussion))->assertSee('Ask Ibid something about the text first');
+
+    $this->postJson(route('discussions.answer', $discussion), ['aside' => 1, 'answer' => 'Show me every passage about the college'])
+        ->assertOk()->assertJson(['pending' => true]);
+    // The open question can't be answered while Ibid is answering the aside.
+    $this->postJson(route('discussions.answer', $discussion), ['choice' => 2])->assertStatus(409);
+
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Every passage on the college') && str_contains($html, '<mark>page 686</mark>') && str_contains($html, 'Answer 2'));
+    expect($this->tutor->requests[1]['schema'])->toBe(Tutor::answerSchema());
+    expect($this->tutor->requests[1]['messages'][2]['content'])->toContain('<aside>')->toContain('come back to question 1');
+    expect($discussion->refresh()->load('turns')->openQuestion()?->question)->toBe('What does Hempel mean by the explanandum?');
+
+    // Back to the quiz: the answer goes to question 1; the aside isn't counted.
+    $this->postJson(route('discussions.answer', $discussion), ['choice' => 2])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $discussion->refresh()->load('turns');
+    expect($discussion->answers()->count())->toBe(1)->and($discussion->score())->toBe(1)->and($discussion->questionCount())->toBe(2);
+    expect(last($this->tutor->requests)['messages'][4]['content'])->toContain('I chose C');
+});
+
+test('free answers: an aside keeps the half-written answer and the open question', function () {
+    $this->tutor->replies = [
+        FakeTutor::freeReply(question: 'Q1'),
+        ['answer' => 'Here is what the text says (p. 686).', 'citations' => []],
+        FakeTutor::freeReply('right', 'Right (p. 686).', 'Q2'),
+    ];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'free']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion));
+    $this->putJson(route('discussions.draft', $discussion), ['draft' => 'half an answer']);
+
+    $this->postJson(route('discussions.answer', $discussion), ['aside' => 1, 'answer' => 'What is an explanandum?'])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Here is what the text says') && str_contains($html, 'half an answer') && str_contains($html, 'Q1'));
+
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'My answer'])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, 'Right (p. 686).'));
+    expect($discussion->refresh()->load('turns')->answers()->sole()->verdict)->toBe('right');
+});

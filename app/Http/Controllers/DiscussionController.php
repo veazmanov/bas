@@ -99,8 +99,10 @@ class DiscussionController extends Controller
 
     public function answer(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
     {
-        // Whatever was being typed is being sent now.
-        $discussion->forceFill(['draft' => null])->save();
+        // Whatever was being typed in the answer box is being sent now.
+        if (! $request->boolean('aside')) {
+            $discussion->forceFill(['draft' => null])->save();
+        }
 
         $this->authorizeOwner($request, $discussion);
         $discussion->load('turns');
@@ -117,6 +119,18 @@ class DiscussionController extends Controller
                 : redirect()->route('discussions.show', $discussion);
         }
 
+        if ($request->boolean('aside')) {
+            // A question on the side, mid-quiz; Ibid answers it on the next call and the open question stays open.
+            abort_unless($discussion->canAskAside(), 409);
+            $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text, 'aside' => true]);
+
+            return $request->expectsJson()
+                ? $this->chatResponse($discussion)
+                : redirect()->route('discussions.show', $discussion);
+        }
+
+        abort_if($discussion->awaitingQuestion(), 409);
         $question = $discussion->openQuestion() ?? abort(409);
 
         if ($discussion->isFree()) {

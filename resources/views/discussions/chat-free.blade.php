@@ -1,6 +1,10 @@
 {{-- Free answers: Ibid asks, the student writes, Ibid assesses and asks the next question in the same reply. --}}
 @php($n = 0)
 @foreach ($turns as $i => $turn)
+    @if ($turn->aside)
+        @include('discussions.aside-turn')
+        @continue
+    @endif
     @if ($turn->role === \App\Models\Turn::STUDENT)
         <div class="bas-msg is-me">
             <div class="bas-bubble bas-free-answer {{ $turn->isUnsure() ? 'is-unsure' : '' }}">{{ $turn->body }}</div>
@@ -9,7 +13,7 @@
     @endif
 
     @if (filled($turn->body))
-        @php($verdict = ($turns[$i - 1] ?? null)?->verdict)
+        @php($verdict = $turns->slice(0, $i)->reject(fn ($t) => $t->aside)->last()?->verdict)
         @php($label = ['right' => 'Right', 'partly' => 'Partly', 'wrong' => 'Not quite', 'unsure' => "Let's look at it together"][$verdict] ?? 'Ibid')
         <div class="bas-msg is-bas">
             <div class="bas-bubble bas-feedback {{ ['right' => 'is-correct', 'partly' => 'is-partly', 'wrong' => 'is-wrong'][$verdict] ?? 'is-plain' }}">
@@ -31,7 +35,7 @@
     @endif
 @endforeach
 
-@if ($discussion->openQuestion() && ! $discussion->isFinished())
+@if ($discussion->openQuestion() && ! $discussion->isFinished() && ! $discussion->awaitingQuestion())
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
@@ -51,3 +55,5 @@
         <input type="hidden" name="dont_know" value="1">
     </form>
 @endif
+
+@include('discussions.aside-form')

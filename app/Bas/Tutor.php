@@ -73,7 +73,8 @@ class Tutor
             throw new RuntimeException('This part is already finished.');
         }
         $free = $discussion->mode === 'free';
-        $open = $discussion->isOpenEnded();
+        $aside = $discussion->asideWaiting();
+        $open = $discussion->isOpenEnded() || $aside;
 
         $user = $discussion->user;
         $key = $user->apiKeyForRequest() ?? throw new MissingApiKey(
@@ -116,6 +117,7 @@ class Tutor
                 'body' => trim($data['answer']),
                 'citations' => $this->checkCitations($reading, $data['citations'] ?? []),
                 'question' => '',
+                'aside' => $aside,
             ] + $usage);
         }
 
@@ -148,7 +150,8 @@ class Tutor
      */
     private function freeTurn(Discussion $discussion, Reading $reading, mixed $data, array $usage): Turn
     {
-        $answer = $discussion->turns->last()?->role === Turn::STUDENT ? $discussion->turns->last() : null;
+        $latest = $discussion->quizTurns()->last();
+        $answer = $latest?->role === Turn::STUDENT ? $latest : null;
         $last = $discussion->questionCount() >= self::QUESTIONS;
         $verdict = $data['verdict'] ?? null;
 
@@ -301,6 +304,11 @@ class Tutor
 
         $asked = 0;
         foreach ($discussion->turns as $turn) {
+            if ($turn->aside && $turn->role === Turn::STUDENT) {
+                $messages[] = ['role' => 'user', 'content' => "<aside>\n{$turn->body}\n</aside>\n\nBefore I answer question {$asked}, a question of my own about the text. Please answer it, and don't ask anything new: I'll come back to question {$asked}."];
+
+                continue;
+            }
             if ($turn->role === Turn::BAS) {
                 $messages[] = ['role' => 'assistant', 'content' => $turn->content_blocks];
                 $asked += filled($turn->question) ? 1 : 0;
@@ -426,6 +434,8 @@ class Tutor
         <part>terms</part>: the text's key terms. Pick the {$n} terms, distinctions or technical notions that matter most for understanding this text (the author's own vocabulary, such as a coined term, a term of art they define, or an everyday word they use in a special sense), roughly in the order they appear. Each question asks what the author means by one of them, or how two of them differ. The right answer gives the author's meaning as the text states or uses it.
 
         <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, {$n} steps. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
+
+        In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): strictly from the text, with generous block quotations, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message.
 
         <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it strictly from this text: what the author says, means or argues, where, and how it fits the rest of the text. Back every claim with generous block quotations as described under "Explaining each answer", and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, or for your own view), say so plainly, say what the text does say that comes nearest, and don't speculate or fill the gap from elsewhere. If a question rests on a misreading, say so and show the passage. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
 

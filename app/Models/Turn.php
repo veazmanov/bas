@@ -11,7 +11,7 @@ class Turn extends Model
 
     public const STUDENT = 'student';
 
-    protected $fillable = ['role', 'body', 'question', 'citations', 'content_blocks', 'usage', 'key_source', 'cost_usd', 'options', 'choice', 'correct', 'verdict'];
+    protected $fillable = ['role', 'body', 'question', 'citations', 'content_blocks', 'usage', 'key_source', 'cost_usd', 'options', 'choice', 'correct', 'verdict', 'aside'];
 
     protected function casts(): array
     {
@@ -22,6 +22,7 @@ class Turn extends Model
             'options' => 'array',
             'choice' => 'integer',
             'correct' => 'boolean',
+            'aside' => 'boolean',
         ];
     }
 
