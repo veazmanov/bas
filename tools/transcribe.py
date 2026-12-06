@@ -163,6 +163,8 @@ def clean(text: str, number: int | None, extra: list[str] = ()) -> str:
     text = text.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff")
     text = re.sub(r"(\w)-\n\s*(\w)", r"\1\2", text)       # rejoin hyphenated breaks
     text = re.sub(r"[ \t]+", " ", text)
+    # A footnote number glued to its note ("8Clearly, ..." -> "8 Clearly, ...").
+    text = re.sub(r"(?m)^(\d{1,2})([A-Z][a-z])", r"\1 \2", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 

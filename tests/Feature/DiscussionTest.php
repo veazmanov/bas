@@ -517,3 +517,12 @@ test('only short "I don\'t know"-style answers count as not knowing', function (
     ["I don't know", true], ['I don’t know.', true], ['idk', true], ['No idea', true], ['?', true], ['not sure', true],
     ['I think P is false', false], ["I don't know whether P is in X, but most of X must be false", false],
 ]);
+
+test('the chat shows which model Ibid runs on', function () {
+    config(['bas.anthropic.model' => 'claude-opus-5-5']);
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start();
+
+    $this->get(route('discussions.show', Discussion::sole()))->assertSee('Claude Opus 5.5');
+});

@@ -52,6 +52,17 @@ class Tutor
 
     public function __construct(private readonly CitationChecker $checker) {}
 
+    /** The model's name for people, e.g. "claude-opus-5-5" -> "Claude Opus 5.5". */
+    public static function modelLabel(?string $model = null): string
+    {
+        $model ??= config('bas.anthropic.model');
+        if (! preg_match('/^claude-([a-z]+)-(\d+)(?:-(\d))?(?:-\d{8})?$/', $model, $m)) {
+            return $model;
+        }
+
+        return 'Claude '.ucfirst($m[1]).' '.$m[2].(isset($m[3]) && $m[3] !== '' ? '.'.$m[3] : '');
+    }
+
     /** Ask the next question (the first, when the discussion is new). */
     public function nextQuestion(Discussion $discussion): Turn
     {

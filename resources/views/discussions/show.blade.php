@@ -11,6 +11,7 @@
         <div class="bas-meta mt-1">
             <span class="bas-part">{{ $discussion->settingsLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}
+            · <span title="The model Ibid runs on">{{ \App\Bas\Tutor::modelLabel() }}</span>
         </div>
     </div>
 
