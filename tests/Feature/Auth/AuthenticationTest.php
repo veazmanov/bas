@@ -152,3 +152,12 @@ test('users can logout', function () {
 test('the login page tells new readers they join a wait-list approved by Victor Azmanov', function () {
     $this->get('/login')->assertSee('wait-list')->assertSee('Victor Azmanov');
 });
+
+test('if the welcome email fails, the reader is still approved and the admin is told, not shown an error page', function () {
+    $reader = User::factory()->pending()->create(['email' => 'reader@example.com']);
+    Notification::shouldReceive('send')->andThrow(new RuntimeException('551 Not authorised'));
+
+    $this->post(SignupController::signed('signups.approve', $reader))
+        ->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, 'could not be sent'));
+    expect($reader->refresh()->isApproved())->toBeTrue();
+});

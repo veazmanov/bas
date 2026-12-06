@@ -38,7 +38,17 @@ class SignupController extends Controller
                 return back()->with('error', 'Ibid is full: raise BAS_MAX_USERS to let more readers in.');
             }
             $user->forceFill(['approved_at' => now(), 'declined_at' => null])->save();
+        } elseif (! $request->boolean('resend')) {
+            return $this->done($request, $user, "{$user->email} was already approved.");
+        }
+
+        try {
             $user->notify(new SignupApproved(URL::temporarySignedRoute('login.verify', now()->addDays(3), ['user' => $user->id])));
+        } catch (\Throwable $e) {
+            // Approved either way; the reader can also get a link from the login page.
+            report($e);
+
+            return $this->done($request, $user, "Approved {$user->email}, but the email with their login link could not be sent. They can request a link on the login page.");
         }
 
         return $this->done($request, $user, "Approved {$user->email}: they've been sent a login link.");
