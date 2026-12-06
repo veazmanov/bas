@@ -1,5 +1,4 @@
 <x-app-layout title="Courses">
-    @include('partials.greeting')
 
     <h1 class="bas-h1">Courses</h1>
 
