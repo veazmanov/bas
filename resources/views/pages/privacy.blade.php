@@ -12,7 +12,7 @@
             <li><strong>Your chats</strong>: every question Ibid asked, your answers and questions, and Ibid's replies, so you can come back to them.</li>
             <li><strong>Usage</strong>: what each reply cost, and how much of your free credit you have used.</li>
             <li><strong>Your Anthropic API key</strong>, if you add one, stored encrypted and only used for your own chats.</li>
-            <li><strong>Login sessions</strong>: while you are logged in, your IP address and browser name are stored with your session.</li>
+            <li><strong>Login sessions</strong>: while you are logged in, your IP address and browser name are stored with your session. Each time you log in with a link, the time is recorded, and Victor can see a list of recent logins.</li>
         </ul>
         <p>Victor can technically read the stored chats; they are only looked at to fix problems.</p>
 

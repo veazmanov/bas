@@ -1,7 +1,11 @@
 {{-- Step out of the quiz: ask Ibid about the text, then carry on with the open question. --}}
 @if ($discussion->canAskAside())
-    <div class="bas-aside" x-data="{ open: false, busy: false, text: '' }">
-        <button type="button" class="bas-link" x-show="!open" @click="open = true; $nextTick(() => $refs.aside.focus())">Ask Ibid something about the text first</button>
+    <div class="bas-aside" x-data="{ open: false, busy: false, text: '' }" @bas-ask.window="open = true; $nextTick(() => $refs.aside.focus())">
+        @unless ($inRow ?? false)
+            <div class="flex justify-end" x-show="!open">
+                <button type="button" class="rp-btn" @click="open = true; $nextTick(() => $refs.aside.focus())">Ask a question</button>
+            </div>
+        @endunless
         <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async class="bas-compose" x-show="open" x-cloak @submit="busy = true">
             @csrf
             <input type="hidden" name="aside" value="1">

@@ -167,6 +167,12 @@ class User extends Authenticatable
         return substr($this->anthropic_api_key, 0, 7).'…'.substr($this->anthropic_api_key, -4);
     }
 
+    /** Each use of a login link, for the admins' list on the home page. */
+    public function logins(): HasMany
+    {
+        return $this->hasMany(Login::class);
+    }
+
     public function discussions(): HasMany
     {
         return $this->hasMany(Discussion::class);

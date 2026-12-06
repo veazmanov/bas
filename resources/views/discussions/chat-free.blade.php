@@ -45,6 +45,9 @@
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send</span>
             <div class="flex items-center gap-2">
+                @if ($discussion->canAskAside())
+                    <button type="button" class="rp-btn" x-bind:disabled="busy" @click="$dispatch('bas-ask')">Ask a question</button>
+                @endif
                 <button type="submit" form="bas-dont-know" class="rp-btn" x-bind:disabled="busy">I don't know</button>
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Send</button>
             </div>
@@ -56,4 +59,4 @@
     </form>
 @endif
 
-@include('discussions.aside-form')
+@include('discussions.aside-form', ['inRow' => true])

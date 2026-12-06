@@ -12,6 +12,9 @@ class ReadingController extends Controller
     {
         return view('courses.index', [
             'courses' => $library->courses(),
+            'logins' => $request->user()->isAdmin()
+                ? \App\Models\Login::with('user')->latest('id')->limit(20)->get()
+                : null,
         ]);
     }
 

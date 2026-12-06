@@ -568,7 +568,7 @@ test('mid-quiz, the reader can step out, ask Ibid about the text, and carry on w
     $this->actingAs($this->user);
     start();
     $discussion = Discussion::sole();
-    $this->get(route('discussions.show', $discussion))->assertSee('Ask Ibid something about the text first');
+    $this->get(route('discussions.show', $discussion))->assertSee('Ask a question');
 
     $this->postJson(route('discussions.answer', $discussion), ['aside' => 1, 'answer' => 'Show me every passage about the college'])
         ->assertOk()->assertJson(['pending' => true]);
@@ -628,4 +628,13 @@ test('a restricted course is greyed out for other readers and opens only for adm
         ->assertDontSee('Unavailable')
         ->assertSee(route('readings.show', 'raj-2007'));
     $this->get(route('readings.show', 'raj-2007'))->assertOk();
+});
+
+test('admins see recent logins on the home page; other readers do not', function () {
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
+    $this->get(\Illuminate\Support\Facades\URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $reader]));
+    expect($reader->logins()->count())->toBe(1);
+
+    $this->get('/')->assertDontSee('Recent logins');
+    $this->actingAs($this->user)->get('/')->assertSee('Recent logins')->assertSee('reader@example.com');
 });

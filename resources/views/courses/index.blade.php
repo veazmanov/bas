@@ -25,4 +25,16 @@
             </li>
         @endforeach
     </ul>
+
+    @if ($logins)
+        <section class="mt-10">
+            <h2 class="bas-h2">Recent logins</h2>
+            <p class="bas-meta mb-3">Only admins see this. Times are Amsterdam time.</p>
+            @forelse ($logins as $login)
+                <div class="bas-meta">{{ $login->created_at->timezone('Europe/Amsterdam')->format('D j M, H:i') }} · {{ $login->user?->email ?? 'deleted account' }}</div>
+            @empty
+                <p class="bas-meta">No logins recorded yet.</p>
+            @endforelse
+        </section>
+    @endif
 </x-app-layout>

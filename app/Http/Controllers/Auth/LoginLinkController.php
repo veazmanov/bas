@@ -96,6 +96,7 @@ class LoginLinkController extends Controller
         }
 
         Auth::login($user, remember: true);
+        $user->logins()->create();
         $request->session()->regenerate();
 
         return redirect()->intended(route('home', absolute: false));
