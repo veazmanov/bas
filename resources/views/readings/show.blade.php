@@ -42,6 +42,20 @@
             </fieldset>
         @endforeach
 
+        @php($lastModel = auth()->user()->discussions()->latest('id')->value('model'))
+        @php($models = \App\Bas\Tutor::models())
+        <fieldset class="bas-setup-row">
+            <legend class="bas-setup-label">Model</legend>
+            <div class="bas-choices">
+                @foreach ($models as $id => $m)
+                    <label class="bas-choice">
+                        <input type="radio" name="model" value="{{ $id }}" @checked(old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')) === $id)>
+                        <span><strong>{{ $m['label'] }}</strong><small>{{ $m['blurb'] }} About ${{ number_format($m['chat_estimate'], 2) }} for a five-question chat (${{ rtrim(rtrim(number_format($m['prices']['input'], 2), '0'), '.') }} / ${{ rtrim(rtrim(number_format($m['prices']['output'], 2), '0'), '.') }} per million tokens in / out).</small></span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+
         <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments are {{ \App\Bas\Tutor::QUESTIONS }} questions each, and every explanation points you to the page.</p>
         <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>Ask whatever you like about the text. Ibid answers from the text alone, quoting the passages, and says so when the text doesn't settle it.</p>
         <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>

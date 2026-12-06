@@ -14,14 +14,23 @@ beforeEach(function () {
     $this->reader = User::factory()->create(['email' => 'reader@example.com']);
 });
 
-test('usage is priced at Opus 5.5 rates, including cache writes and reads', function () {
+test('usage is priced at the chat model\'s rates, including cache writes and reads', function () {
+    $usage = [
+        'input_tokens' => 1_000_000,
+        'output_tokens' => 1_000_000,
+        'cache_read_input_tokens' => 1_000_000,
+        'cache_creation_input_tokens' => 2_000_000,
+        'cache_creation' => ['ephemeral_1h_input_tokens' => 1_000_000, 'ephemeral_5m_input_tokens' => 1_000_000],
+    ];
+    expect(Pricing::cost($usage, 'claude-sonnet-5-5'))->toEqualWithDelta(2 + 10 + 0.10 + 4 + 2.50, 0.0001);
+
     $cost = Pricing::cost([
         'input_tokens' => 1_000_000,
         'output_tokens' => 1_000_000,
         'cache_read_input_tokens' => 1_000_000,
         'cache_creation_input_tokens' => 2_000_000,
         'cache_creation' => ['ephemeral_1h_input_tokens' => 1_000_000, 'ephemeral_5m_input_tokens' => 1_000_000],
-    ]);
+    ], 'claude-opus-5-5');
 
     expect($cost)->toEqualWithDelta(4 + 20 + 0.20 + 8 + 5, 0.0001);
 });
@@ -29,7 +38,7 @@ test('usage is priced at Opus 5.5 rates, including cache writes and reads', func
 test('a new reader runs on the server key and their spend is recorded', function () {
     $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice']);
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice', 'model' => 'claude-opus-5-5']);
     $this->post(route('discussions.next', Discussion::sole()));
     $this->post(route('discussions.answer', Discussion::sole()), ['choice' => 0]);
     $this->post(route('discussions.next', Discussion::sole()));
@@ -47,7 +56,7 @@ test('a new reader runs on the server key and their spend is recorded', function
 test('when the free dollar is spent, the reader is asked for their own key', function () {
     $this->tutor->replies = array_fill(0, 5, FakeTutor::reply());
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice']);
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice', 'model' => 'claude-opus-5-5']);
     $this->post(route('discussions.next', Discussion::sole()));
     $discussion = Discussion::sole();
     foreach (range(1, 3) as $i) {
@@ -87,7 +96,7 @@ test('admins use the server key without a limit', function () {
     $admin = User::factory()->create(['email' => 'admin@example.com', 'server_spend_usd' => 40]);
     $this->tutor->replies = [FakeTutor::reply()];
 
-    $this->actingAs($admin)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice']);
+    $this->actingAs($admin)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice', 'model' => 'claude-opus-5-5']);
     $this->post(route('discussions.next', Discussion::sole()));
 
     expect($this->tutor->requests[0]['api_key'])->toBe('sk-ant-server-test-key');
@@ -97,7 +106,7 @@ test('admins use the server key without a limit', function () {
 test('if the server key itself is rejected, the reader is not told to fix it', function () {
     $this->tutor->replies = [new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.')];
 
-    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice']);
+    $this->actingAs($this->reader)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice', 'model' => 'claude-opus-5-5']);
 
     $this->postJson(route('discussions.next', Discussion::sole()))
         ->assertStatus(422)

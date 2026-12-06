@@ -33,24 +33,29 @@ return [
         // Leave empty to require every reader's own key from the start.
         'server_key' => env('ANTHROPIC_API_KEY'),
         'free_credit_usd' => (float) env('BAS_FREE_CREDIT_USD', 1.00),
-        // Typical cost of one six-question discussion, for telling readers
-        // roughly how far their credit goes. Update from real turns.cost_usd.
-        'discussion_cost_estimate' => (float) env('BAS_DISCUSSION_COST_ESTIMATE', 0.50),
-
-        'model' => env('BAS_MODEL', 'claude-opus-5-5'),
+        // The model new chats use unless the reader picks another. Each chat
+        // keeps the model it started with.
+        'model' => env('BAS_MODEL', 'claude-sonnet-5-5'),
         // low | medium | high | xhigh | max. Grading an answer against a whole
         // text is judgement-heavy, so default above the model's own `medium`.
         'effort' => env('BAS_EFFORT', 'high'),
         'max_tokens' => (int) env('BAS_MAX_TOKENS', 16000),
 
-        // USD per million tokens, for metering the free credit. Claude Opus 5.5
-        // list prices; update these if BAS_MODEL changes.
-        'prices' => [
-            'input' => (float) env('BAS_PRICE_INPUT', 4.00),
-            'output' => (float) env('BAS_PRICE_OUTPUT', 20.00),
-            'cache_write_5m' => (float) env('BAS_PRICE_CACHE_WRITE_5M', 5.00),
-            'cache_write_1h' => (float) env('BAS_PRICE_CACHE_WRITE_1H', 8.00),
-            'cache_read' => (float) env('BAS_PRICE_CACHE_READ', 0.20),
+        // The models readers can choose, cheapest first. Prices are USD per
+        // million tokens (list prices), for metering the free credit;
+        // `chat_estimate` is the typical cost of one five-question chat,
+        // measured from real turns on Opus and scaled by price.
+        'models' => [
+            'claude-sonnet-5-5' => [
+                'blurb' => 'Fast and careful. Good for most readings.',
+                'chat_estimate' => 0.20,
+                'prices' => ['input' => 2.00, 'output' => 10.00, 'cache_write_5m' => 2.50, 'cache_write_1h' => 4.00, 'cache_read' => 0.10],
+            ],
+            'claude-opus-5-5' => [
+                'blurb' => "Anthropic's most capable model: slower, and about twice the price.",
+                'chat_estimate' => 0.40,
+                'prices' => ['input' => 4.00, 'output' => 20.00, 'cache_write_5m' => 5.00, 'cache_write_1h' => 8.00, 'cache_read' => 0.20],
+            ],
         ],
     ],
 

@@ -6,7 +6,7 @@
         Ibid runs on Claude. Every reader gets some free use to try it out; after that, add your own Anthropic API key and chats are billed to your own Anthropic account.
     </p>
 
-    <p class="bas-meta mb-4">Model: {{ \App\Bas\Tutor::modelLabel() }} (<code>{{ config('bas.anthropic.model') }}</code>). Coming soon: more models.</p>
+    <p class="bas-meta mb-4">New chats use {{ \App\Bas\Tutor::modelLabel() }} unless you pick another model when you start one. Each chat keeps the model it started with.</p>
 
     @include('partials.credit', ['user' => $user])
 

@@ -39,6 +39,7 @@ class DiscussionController extends Controller
             // 'medium' is no longer offered; the end-of-chat buttons of older chats still send it.
             'level' => ['nullable', Rule::in([...array_keys(Tutor::LEVELS), 'medium'])],
             'mode' => ['nullable', Rule::in(array_keys(Tutor::MODES))],
+            'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
         ]);
 
         if (! $request->user()->canDiscuss()) {
@@ -50,6 +51,7 @@ class DiscussionController extends Controller
             'part' => $input['part'],
             'level' => array_key_exists($input['level'] ?? '', Tutor::LEVELS) ? $input['level'] : 'easy',
             'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'free'),
+            'model' => $input['model'] ?? config('bas.anthropic.model'),
         ]);
 
         return redirect()->route('discussions.show', $discussion);

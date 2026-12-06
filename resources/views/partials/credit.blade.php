@@ -6,7 +6,8 @@
 @elseif ($left > 0)
     <div class="bas-question mb-8">
         You have <strong>${{ number_format($left, 2) }}</strong> of free use left
-        (roughly {{ max(1, (int) floor($left / config('bas.anthropic.discussion_cost_estimate'))) }} {{ floor($left / config('bas.anthropic.discussion_cost_estimate')) > 1 ? 'chats' : 'chat' }}).
+        @php($estimate = config('bas.anthropic.models')[config('bas.anthropic.model')]['chat_estimate'] ?? 0.4)
+        (roughly {{ max(1, (int) floor($left / $estimate)) }} {{ floor($left / $estimate) > 1 ? 'chats' : 'chat' }} on {{ \App\Bas\Tutor::modelLabel() }}).
         After that, Ibid will ask for your own Anthropic API key, or you can write to <a href="mailto:{{ config('bas.contact_email') }}">{{ config('bas.contact_email') }}</a> and we'll work something out.
         @unless (request()->routeIs('settings'))
             <a href="{{ route('settings') }}">Add it now</a>.

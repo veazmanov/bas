@@ -63,6 +63,17 @@ class Tutor
         return 'Claude '.ucfirst($m[1]).' '.$m[2].(isset($m[3]) && $m[3] !== '' ? '.'.$m[3] : '');
     }
 
+    /**
+     * The models a reader can pick: [id => ['label', 'blurb', 'chat_estimate', 'prices']],
+     * cheapest first.
+     */
+    public static function models(): array
+    {
+        return collect(config('bas.anthropic.models'))
+            ->map(fn (array $m, string $id) => ['label' => self::modelLabel($id)] + $m)
+            ->all();
+    }
+
     /** Ask the next question (the first, when the discussion is new). */
     public function nextQuestion(Discussion $discussion): Turn
     {
@@ -86,6 +97,7 @@ class Tutor
         try {
             $result = $this->send([
                 'api_key' => $key['key'],
+                'model' => $discussion->modelId(),
                 'system' => $this->system($reading),
                 'messages' => $this->messages($discussion),
                 'schema' => $open ? self::answerSchema() : ($free ? self::freeSchema() : self::schema()),
@@ -99,7 +111,7 @@ class Tutor
             throw $e;
         }
 
-        $cost = Pricing::cost($result['usage']);
+        $cost = Pricing::cost($result['usage'], $discussion->modelId());
         if ($key['source'] === 'server') {
             $user->increment('server_spend_usd', $cost);
         }
@@ -255,7 +267,7 @@ class Tutor
     private function create(Client $client, array $request): Message
     {
         return $client->messages->create(
-            model: config('bas.anthropic.model'),
+            model: $request['model'] ?? config('bas.anthropic.model'),
             maxTokens: config('bas.anthropic.max_tokens'),
             system: $request['system'],
             messages: $request['messages'],

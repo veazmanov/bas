@@ -448,7 +448,7 @@ test('the setup page offers a free discussion', function () {
 test('the about page explains how Ibid works, to readers and to visitors who are not logged in', function () {
     $this->get(route('about'))->assertOk()->assertSee('How Ibid works')->assertSee('transcription')->assertSee('Claude')->assertSee('Log in');
     $this->actingAs($this->user)->get(route('about'))->assertOk()->assertSee('Free discussion')->assertSee('Log out');
-    $this->get(route('settings'))->assertSee('Coming soon: more models');
+    $this->get(route('settings'))->assertSee('Each chat keeps the model it started with');
 });
 
 test('recent chats are in a sidebar on every page, and an ended chat with no answers shows no score', function () {
@@ -637,4 +637,24 @@ test('admins see recent logins on the home page; other readers do not', function
 
     $this->get('/')->assertDontSee('Recent logins');
     $this->actingAs($this->user)->get('/')->assertSee('Recent logins')->assertSee('reader@example.com')->assertSee('left');
+});
+
+test('the reader picks the model when starting a chat; Sonnet is the default and the chat keeps its model', function () {
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
+        ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertSee('for a five-question chat');
+
+    $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
+    start();
+    expect(Discussion::latest('id')->first()->model)->toBe('claude-sonnet-5-5');
+    expect($this->tutor->requests[0]['model'])->toBe('claude-sonnet-5-5');
+
+    $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'choice', 'model' => 'claude-opus-5-5']);
+    $opus = Discussion::latest('id')->first();
+    $this->post(route('discussions.next', $opus));
+    expect($opus->model)->toBe('claude-opus-5-5');
+    expect($this->tutor->requests[1]['model'])->toBe('claude-opus-5-5');
+    $this->get(route('discussions.show', $opus))->assertSee('Claude Opus 5.5');
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('value="claude-opus-5-5" checked', false);
+
+    $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'model' => 'gpt-9'])->assertSessionHasErrors('model');
 });

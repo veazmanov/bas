@@ -6,7 +6,7 @@
 {!! $discussion->settingsLabel() !!}
 {!! $r ? strip_tags(str_replace('*', '', $r->apa)) : '' !!}
 
-Chat with Ibid, the HPS Chatbot ({!! \App\Bas\Tutor::modelLabel() !!}), started {!! $discussion->created_at->format('j F Y, H:i') !!}, {!! $discussion->statusLabel() !!}.
+Chat with Ibid, the HPS Chatbot ({!! \App\Bas\Tutor::modelLabel($discussion->modelId()) !!}), started {!! $discussion->created_at->format('j F Y, H:i') !!}, {!! $discussion->statusLabel() !!}.
 Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 
 @php($n = 0)

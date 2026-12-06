@@ -11,11 +11,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'part', 'level', 'mode', 'finished_at'];
+    protected $fillable = ['reading_slug', 'part', 'level', 'mode', 'model', 'finished_at'];
 
     protected function casts(): array
     {
         return ['finished_at' => 'datetime'];
+    }
+
+    /** The model this chat runs on: the one it started with. */
+    public function modelId(): string
+    {
+        return $this->model ?? config('bas.anthropic.model');
     }
 
     public function user(): BelongsTo
