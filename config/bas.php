@@ -43,17 +43,18 @@ return [
 
         // The models readers can choose, cheapest first. Prices are USD per
         // million tokens (list prices), for metering the free credit;
-        // `chat_estimate` is the typical cost of one five-question chat,
-        // measured from real turns on Opus and scaled by price.
+        // `question_estimate` is the typical cost of one question (one reply
+        // from Ibid), averaged over real turns on Opus and scaled by price.
+        // The first question of a chat costs more (it caches the text).
         'models' => [
             'claude-sonnet-5-5' => [
                 'blurb' => 'Fast and careful. Good for most readings.',
-                'chat_estimate' => 0.20,
+                'question_estimate' => 0.06,
                 'prices' => ['input' => 2.00, 'output' => 10.00, 'cache_write_5m' => 2.50, 'cache_write_1h' => 4.00, 'cache_read' => 0.10],
             ],
             'claude-opus-5-5' => [
                 'blurb' => "Anthropic's most capable model: slower, and about twice the price.",
-                'chat_estimate' => 0.40,
+                'question_estimate' => 0.13,
                 'prices' => ['input' => 4.00, 'output' => 20.00, 'cache_write_5m' => 5.00, 'cache_write_1h' => 8.00, 'cache_read' => 0.20],
             ],
         ],

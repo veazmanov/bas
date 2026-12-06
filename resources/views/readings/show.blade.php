@@ -50,7 +50,7 @@
                 @foreach ($models as $id => $m)
                     <label class="bas-choice">
                         <input type="radio" name="model" value="{{ $id }}" @checked(old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')) === $id)>
-                        <span><strong>{{ $m['label'] }}</strong><small>{{ $m['blurb'] }} About ${{ number_format($m['chat_estimate'], 2) }} for a five-question chat (${{ rtrim(rtrim(number_format($m['prices']['input'], 2), '0'), '.') }} / ${{ rtrim(rtrim(number_format($m['prices']['output'], 2), '0'), '.') }} per million tokens in / out).</small></span>
+                        <span><strong>{{ $m['label'] }}</strong><small>{{ $m['blurb'] }} About ${{ number_format($m['question_estimate'], 2) }} per question (${{ rtrim(rtrim(number_format($m['prices']['input'], 2), '0'), '.') }} / ${{ rtrim(rtrim(number_format($m['prices']['output'], 2), '0'), '.') }} per million tokens in / out).</small></span>
                     </label>
                 @endforeach
             </div>

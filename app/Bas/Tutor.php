@@ -64,7 +64,7 @@ class Tutor
     }
 
     /**
-     * The models a reader can pick: [id => ['label', 'blurb', 'chat_estimate', 'prices']],
+     * The models a reader can pick: [id => ['label', 'blurb', 'question_estimate', 'prices']],
      * cheapest first.
      */
     public static function models(): array
