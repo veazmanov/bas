@@ -636,5 +636,5 @@ test('admins see recent logins on the home page; other readers do not', function
     expect($reader->logins()->count())->toBe(1);
 
     $this->get('/')->assertDontSee('Recent logins');
-    $this->actingAs($this->user)->get('/')->assertSee('Recent logins')->assertSee('reader@example.com');
+    $this->actingAs($this->user)->get('/')->assertSee('Recent logins')->assertSee('reader@example.com')->assertSee('left');
 });

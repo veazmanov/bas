@@ -31,7 +31,10 @@
             <h2 class="bas-h2">Recent logins</h2>
             <p class="bas-meta mb-3">Only admins see this. Times are Amsterdam time.</p>
             @forelse ($logins as $login)
-                <div class="bas-meta">{{ $login->created_at->timezone('Europe/Amsterdam')->format('D j M, H:i') }} · {{ $login->user?->email ?? 'deleted account' }}</div>
+                <div class="bas-meta">{{ $login->created_at->timezone('Europe/Amsterdam')->format('D j M, H:i') }} · {{ $login->user?->email ?? 'deleted account' }}@if ($login->user)
+                    · @php($left = $login->user->freeCreditLeft())
+                    {{ $left === null ? 'no limit' : '$'.number_format($left, 2).' of $'.number_format(config('bas.anthropic.free_credit_usd'), 2).' left' }}{{ $login->user->hasApiKey() ? ', own key' : '' }}
+                @endif</div>
             @empty
                 <p class="bas-meta">No logins recorded yet.</p>
             @endforelse
