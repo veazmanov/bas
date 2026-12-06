@@ -6,7 +6,8 @@
         <h2 class="bas-h2">What it knows</h2>
         <p>Ibid holds the context it needs: a plain-text transcription of each required reading, page by page, with the page numbers as printed in the source. When you chat about a reading, the whole transcription goes to the model together with your conversation so far, so it answers from the text in front of it rather than from memory.</p>
         <p><strong>Ibid is made for close reading of one text at a time.</strong> In a chat it has that one reading and nothing else: not the other readings of the week, not the rest of the course, not the secondary literature. So it can tell you what this author says, where, and how the argument hangs together, but it can't reliably compare authors or trace how one text bears on another. Questions like that are for you, your seminar and your tutors. When a question goes beyond the text, Ibid says so rather than guess.</p>
-        <p>The model is built on <a href="https://www.anthropic.com/claude">Claude</a>, made by Anthropic. Ibid tells it to stick to the reading and to back everything it says with quotations from it.</p>
+        <p>Ibid runs on <a href="https://www.anthropic.com/claude-opus-5-5">{{ \App\Bas\Tutor::modelLabel() }}</a>, made by Anthropic. Ibid tells it to stick to the reading and to back everything it says with quotations from it.</p>
+        <p><strong>That model is closed source, commercial and proprietary.</strong> Anthropic doesn't publish its weights, its size, its architecture or what it was trained on, and every reply is a paid call to Anthropic's servers. Ibid's own code is open (see below), but the model that does the reading is not. If Ibid proves useful, Victor plans to add API access to Chinese open-weight models as an alternative.</p>
 
         <h2 class="bas-h2">Ways to chat</h2>
         <ul>
