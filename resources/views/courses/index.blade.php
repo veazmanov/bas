@@ -17,7 +17,7 @@
                 <div class="bas-ref" style="padding-left: 0; text-indent: 0;">
                     <a href="{{ route('courses.show', $slug) }}" class="font-semibold" style="color: var(--ink);">{{ $course['title'] }}</a>
                     <span class="bas-meta">{{ $course['name'] }}</span>
-                    <div class="bas-meta">{{ $readings->count() }} readings over {{ $course['weeks']->count() }} weeks, {{ $readings->filter->isAvailable()->count() }} ready to discuss{{ $open ? '' : ' · open to invited readers only' }}</div>
+                    <div class="bas-meta">{{ $readings->count() }} readings over {{ $course['weeks']->count() }} weeks, {{ $readings->filter->isAvailable()->count() }} ready to discuss{{ $open ? '' : ' · Unavailable' }}</div>
                 </div>
                 <div class="bas-reading-action">
                     <a class="rp-btn rp-btn-solid" href="{{ route('courses.show', $slug) }}">Readings</a>

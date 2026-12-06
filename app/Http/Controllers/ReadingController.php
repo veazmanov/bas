@@ -32,7 +32,7 @@ class ReadingController extends Controller
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable() && ! $reading->hidden, 404);
         $course = $library->courses()->get($reading->course);
-        abort_unless(request()->user()->canReadCourse($course, $reading->course), 403, 'This course is open to invited readers only.');
+        abort_unless(request()->user()->canReadCourse($course, $reading->course), 403, 'Unavailable.');
 
         return view('readings.show', [
             'reading' => $reading,

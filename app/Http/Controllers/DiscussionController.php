@@ -32,7 +32,7 @@ class DiscussionController extends Controller
     {
         $reading = $library->find($slug);
         abort_if($reading === null || ! $reading->isAvailable(), 404);
-        abort_unless($request->user()->canReadCourse($library->courses()->get($reading->course), $reading->course), 403, 'This course is open to invited readers only.');
+        abort_unless($request->user()->canReadCourse($library->courses()->get($reading->course), $reading->course), 403, 'Unavailable.');
 
         $input = $request->validate([
             'part' => ['required', Rule::in(array_keys(Tutor::PARTS))],

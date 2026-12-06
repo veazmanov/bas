@@ -613,9 +613,9 @@ test('a restricted course is greyed out for other readers and opens only for adm
     config(['bas.course_readers' => ['hok-2' => ['invited@example.com']]]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
 
-    $this->actingAs($reader)->get('/')->assertSee('open to invited readers only');
+    $this->actingAs($reader)->get('/')->assertSee('Unavailable');
     $this->get(route('courses.show', 'hok-2'))->assertOk()
-        ->assertSee('Invited readers only')
+        ->assertSee('Unavailable')
         ->assertDontSee(route('readings.show', 'raj-2007'));
     $this->get(route('readings.show', 'raj-2007'))->assertForbidden();
     $this->post(route('discussions.store', 'raj-2007'), ['part' => 'terms', 'level' => 'easy'])->assertForbidden();
@@ -625,7 +625,7 @@ test('a restricted course is greyed out for other readers and opens only for adm
 
     $invited = User::factory()->create(['email' => 'Invited@example.com', 'approved_at' => now()]);
     $this->actingAs($invited)->get(route('courses.show', 'hok-2'))
-        ->assertDontSee('Invited readers only')
+        ->assertDontSee('Unavailable')
         ->assertSee(route('readings.show', 'raj-2007'));
     $this->get(route('readings.show', 'raj-2007'))->assertOk();
 });
