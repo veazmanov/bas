@@ -29,7 +29,7 @@ test('a new address asks to join: the admins get an email to approve it, and no 
     Notification::fake();
 
     $this->post('/login', ['email' => 'reader@example.com'])->assertSessionHas('status', 'request-pending');
-    $this->get('/login')->assertSee('waiting for approval');
+    $this->get('/login')->assertSee('on the wait-list');
 
     $reader = User::where('email', 'reader@example.com')->sole();
     expect($reader->isPending())->toBeTrue();
@@ -147,4 +147,8 @@ test('users can logout', function () {
 
     $this->assertGuest();
     $response->assertRedirect('/');
+});
+
+test('the login page tells new readers they join a wait-list approved by Victor Azmanov', function () {
+    $this->get('/login')->assertSee('wait-list')->assertSee('Victor Azmanov');
 });
